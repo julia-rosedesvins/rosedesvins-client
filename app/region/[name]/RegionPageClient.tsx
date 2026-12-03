@@ -20,7 +20,7 @@ import { decodeRouteParam, slugify } from "@/lib/seo/site";
 import { canOptimizeImage, resolveImageUrl } from "@/lib/media-url";
 import { getRegionDescription, getRegionDisplayName, getRegionTitle } from "@/lib/seo/region-metadata";
 
-// Dynamically import the map component to avoid SSR issues
+// MapLibre must only load in the browser (no SSR of maplibre-gl)
 const RegionMap = dynamic(() => import('@/components/RegionMap'), {
     ssr: false,
     loading: () => <div className="w-full h-full bg-gray-200 flex items-center justify-center">Chargement de la carte...</div>
