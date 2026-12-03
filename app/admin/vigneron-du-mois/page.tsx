@@ -111,7 +111,7 @@ export default function AdminVigneronDuMoisPage() {
 
   if (isLoading || !admin) {
     return (
-      <DashboardLayout currentPath="/admin/vigneron-du-mois">
+      <DashboardLayout title="Vigneron du mois">
         <div className="flex items-center justify-center min-h-[40vh]">
           <Loader2 className="h-8 w-8 animate-spin text-[#318160]" />
         </div>
@@ -120,7 +120,7 @@ export default function AdminVigneronDuMoisPage() {
   }
 
   return (
-    <DashboardLayout currentPath="/admin/vigneron-du-mois">
+    <DashboardLayout title="Vigneron du mois">
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Vigneron du mois</h1>
