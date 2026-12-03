@@ -33,6 +33,14 @@ export interface DomainProfile {
   domainName: string;
   siteWeb: string | null;
   phone?: string | null;
+  cepages?: string[];
+  couleurs?: string[];
+  languages?: string[];
+  informationsPratiques?: string[];
+  classifications?: string[];
+  paymentMethods?: string[];
+  prixMini?: number | null;
+  prixMaxi?: number | null;
   openingHours?: Record<string, string[]> | null;
   createdAt: string;
   updatedAt: string;

@@ -7,10 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Upload, Image, Camera, Plus, Edit, Trash2, Loader2, Code, CalendarIcon, X } from "lucide-react";
+import Link from "next/link";
 import { AddServiceModal } from "@/components/AddServiceModal";
 import { EditServiceModal } from "@/components/EditServiceModal";
 import { PrestationScheduleConfig } from "@/components/PrestationScheduleConfig";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,6 +23,18 @@ import toast from "react-hot-toast";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import {
+    CEPAGES_OPTIONS,
+    COULEURS_OPTIONS,
+    LANGUAGES_OPTIONS,
+    INFORMATIONS_PRATIQUES_OPTIONS,
+    CLASSIFICATIONS_OPTIONS,
+    OPENING_DAYS,
+    OPENING_DAYS_FR,
+    CLASSIFICATION_LOGOS,
+    COULEUR_DROP_IMAGES,
+    LANGUAGE_FLAG_IMAGES,
+} from "@/lib/domain-profile-options";
 
 // Safe date parsing helper - prevents crashes from invalid dates
 const safeParseDate = (dateValue: any): Date | null => {
@@ -95,7 +109,14 @@ export default function UserDomainProfile() {
         domainDescription: '',
         domainType: '',
         domainTag: '',
-        domainColor: '#3A7B59'
+        domainColor: '#3A7B59',
+        cepages: [] as string[],
+        couleurs: [] as string[],
+        languages: [] as string[],
+        informationsPratiques: [] as string[],
+        classifications: [] as string[],
+        // Raw per-day text (e.g. "09:00-12:00, 14:00-18:00") — parsed to string[] on submit
+        openingHours: {} as Record<string, string>,
     });
     const [domainProfilePicture, setDomainProfilePicture] = useState<File | null>(null);
     const [domainLogo, setDomainLogo] = useState<File | null>(null);
@@ -214,12 +235,29 @@ export default function UserDomainProfile() {
                 
                 // Safely access nested properties with fallbacks
                 const userId = profileResponse.data.userId;
+                const rawHours = profileResponse.data.openingHours;
+                let openingHours: Record<string, string> = {};
+                if (rawHours && typeof rawHours === 'object') {
+                    openingHours = Object.fromEntries(
+                        Object.entries(rawHours as Record<string, string[]>).map(([day, hours]) => [
+                            day,
+                            Array.isArray(hours) ? hours.join(', ') : String(hours || ''),
+                        ]),
+                    );
+                }
+
                 setFormData({
                     domainName: userId?.domainName || '',
                     domainDescription: profileResponse.data.domainDescription || '',
                     domainType: profileResponse.data.domainType || '',
                     domainTag: profileResponse.data.domainTag || '',
-                    domainColor: profileResponse.data.colorCode || '#3A7B59'
+                    domainColor: profileResponse.data.colorCode || '#3A7B59',
+                    cepages: profileResponse.data.cepages || [],
+                    couleurs: profileResponse.data.couleurs || [],
+                    languages: profileResponse.data.languages || [],
+                    informationsPratiques: profileResponse.data.informationsPratiques || [],
+                    classifications: profileResponse.data.classifications || [],
+                    openingHours,
                 });
 
                 // Set existing image previews if available
@@ -259,6 +297,29 @@ export default function UserDomainProfile() {
         setFormData(prev => ({
             ...prev,
             [field]: value
+        }));
+    };
+
+    const toggleMultiSelect = (
+        field: 'cepages' | 'couleurs' | 'languages' | 'informationsPratiques' | 'classifications',
+        value: string,
+    ) => {
+        setFormData((prev) => {
+            const current = prev[field] || [];
+            const next = current.includes(value)
+                ? current.filter((item) => item !== value)
+                : [...current, value];
+            return { ...prev, [field]: next };
+        });
+    };
+
+    const handleOpeningHoursChange = (day: string, value: string) => {
+        setFormData((prev) => ({
+            ...prev,
+            openingHours: {
+                ...prev.openingHours,
+                [day]: value,
+            },
         }));
     };
 
@@ -333,8 +394,23 @@ export default function UserDomainProfile() {
                 ...(domainLogo && { domainLogo })
             };
 
+            const cleanedOpeningHours = Object.fromEntries(
+                Object.entries(formData.openingHours || {})
+                    .map(([day, raw]) => {
+                        const hours = String(raw || '')
+                            .split(',')
+                            .map((h) => h.trim())
+                            .filter(Boolean);
+                        return [day, hours] as const;
+                    })
+                    .filter(([, hours]) => hours.length > 0),
+            );
+
             const response = await userService.createOrUpdateDomainProfile(
-                formData, // Only send form data, services are managed separately
+                {
+                    ...formData,
+                    openingHours: cleanedOpeningHours,
+                },
                 Object.keys(files).length > 0 ? files : undefined
             );
 
@@ -970,6 +1046,135 @@ export default function UserDomainProfile() {
                                         className="mt-1"
                                         disabled={isLoading}
                                     />
+                                </div>
+
+                                <div>
+                                    <Label className="text-sm font-medium">Cépages</Label>
+                                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-56 overflow-y-auto border rounded-lg p-3">
+                                        {CEPAGES_OPTIONS.map((option) => (
+                                            <label key={option} className="flex items-center gap-2 text-sm cursor-pointer">
+                                                <Checkbox
+                                                    checked={formData.cepages.includes(option)}
+                                                    onCheckedChange={() => toggleMultiSelect('cepages', option)}
+                                                    disabled={isLoading}
+                                                />
+                                                <span>{option}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <Label className="text-sm font-medium">Couleur</Label>
+                                    <div className="mt-2 flex flex-wrap gap-3">
+                                        {COULEURS_OPTIONS.map((option) => (
+                                            <label key={option} className="flex items-center gap-2 text-sm cursor-pointer">
+                                                <Checkbox
+                                                    checked={formData.couleurs.includes(option)}
+                                                    onCheckedChange={() => toggleMultiSelect('couleurs', option)}
+                                                    disabled={isLoading}
+                                                />
+                                                <img
+                                                    src={COULEUR_DROP_IMAGES[option]}
+                                                    alt={`${option} drop`}
+                                                    className="h-7 w-7 object-contain"
+                                                />
+                                                <span>{option}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <Label className="text-sm font-medium">Langues</Label>
+                                    <div className="mt-2 flex flex-wrap gap-3">
+                                        {LANGUAGES_OPTIONS.map((option) => (
+                                            <label key={option} className="flex items-center gap-2 text-sm cursor-pointer">
+                                                <Checkbox
+                                                    checked={formData.languages.includes(option)}
+                                                    onCheckedChange={() => toggleMultiSelect('languages', option)}
+                                                    disabled={isLoading}
+                                                />
+                                                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full overflow-hidden bg-muted shrink-0">
+                                                    <img
+                                                        src={LANGUAGE_FLAG_IMAGES[option]}
+                                                        alt={`${option} flag`}
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                </span>
+                                                <span>{option}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <Label className="text-sm font-medium">Informations pratiques</Label>
+                                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 border rounded-lg p-3">
+                                        {INFORMATIONS_PRATIQUES_OPTIONS.map((option) => (
+                                            <label key={option} className="flex items-center gap-2 text-sm cursor-pointer">
+                                                <Checkbox
+                                                    checked={formData.informationsPratiques.includes(option)}
+                                                    onCheckedChange={() => toggleMultiSelect('informationsPratiques', option)}
+                                                    disabled={isLoading}
+                                                />
+                                                <span>{option}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <Label className="text-sm font-medium">Classification</Label>
+                                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {CLASSIFICATIONS_OPTIONS.map((option) => {
+                                            const logo = CLASSIFICATION_LOGOS[option];
+                                            return (
+                                                <label key={option} className="flex items-center gap-3 text-sm cursor-pointer border rounded-lg p-2">
+                                                    <Checkbox
+                                                        checked={formData.classifications.includes(option)}
+                                                        onCheckedChange={() => toggleMultiSelect('classifications', option)}
+                                                        disabled={isLoading}
+                                                    />
+                                                    <img
+                                                        src={logo.src}
+                                                        alt={logo.alt}
+                                                        className="h-8 w-8 object-contain rounded-full bg-white"
+                                                    />
+                                                    <span>{option}</span>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <Label className="text-sm font-medium">Horaires d&apos;ouverture</Label>
+                                    <div className="mt-2 border rounded-lg p-3 space-y-2">
+                                        {OPENING_DAYS.map((day) => (
+                                            <div key={day} className="flex items-center gap-2">
+                                                <Label className="w-24 text-sm shrink-0">{OPENING_DAYS_FR[day]}</Label>
+                                                <Input
+                                                    placeholder="ex: 09:00-12:00, 14:00-18:00"
+                                                    value={formData.openingHours?.[day] || ''}
+                                                    onChange={(e) => handleOpeningHoursChange(day, e.target.value)}
+                                                    className="flex-1 text-sm"
+                                                    disabled={isLoading}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+                                    <p className="font-medium text-foreground mb-1">Moyens de paiement</p>
+                                    <p>
+                                        Les moyens de paiement affichés sur votre page publique sont configurés dans{' '}
+                                        <Link href="/dashboard/settings" className="text-primary underline underline-offset-2">
+                                            Paramètres → Moyens de paiement
+                                        </Link>
+                                        .
+                                    </p>
                                 </div>
                             </CardContent>
                         </Card>

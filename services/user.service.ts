@@ -180,6 +180,12 @@ export interface DomainProfile {
   colorCode?: string;
   domainProfilePictureUrl?: string;
   domainLogoUrl?: string;
+  cepages?: string[];
+  couleurs?: string[];
+  languages?: string[];
+  informationsPratiques?: string[];
+  classifications?: string[];
+  openingHours?: Record<string, string[]> | null;
   services: DomainService[];
   createdAt: string;
   updatedAt: string;
@@ -191,6 +197,12 @@ export interface CreateOrUpdateDomainProfileRequest {
   domainType?: string;
   domainTag?: string;
   domainColor?: string;
+  cepages?: string[];
+  couleurs?: string[];
+  languages?: string[];
+  informationsPratiques?: string[];
+  classifications?: string[];
+  openingHours?: Record<string, string[]>;
 }
 
 export interface DomainProfileResponse {
@@ -423,11 +435,22 @@ class UserService {
     try {
       const formData = new FormData();
       
-      // Add form fields
+      // Add form fields (arrays as key[], objects as JSON)
       Object.entries(domainProfileData).forEach(([key, value]) => {
-        if (value !== undefined && value !== null) {
-          formData.append(key, String(value));
+        if (value === undefined || value === null) return;
+        if (Array.isArray(value)) {
+          value.forEach((item) => formData.append(`${key}[]`, String(item)));
+          // Ensure empty arrays still register as present for optional clears
+          if (value.length === 0) {
+            formData.append(key, '');
+          }
+          return;
         }
+        if (typeof value === 'object') {
+          formData.append(key, JSON.stringify(value));
+          return;
+        }
+        formData.append(key, String(value));
       });
 
       // Add files if provided

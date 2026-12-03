@@ -11,43 +11,69 @@ import { domainProfileService, DomainProfile, DomainLocation } from "@/services/
 import { decodeRouteParam, slugify } from "@/lib/seo/site";
 import { toCssImageUrl } from "@/lib/media-url";
 import { bookingPath, getServiceSlug } from "@/lib/booking-slugs";
+import {
+    CLASSIFICATION_LOGOS,
+    PAYMENT_METHOD_LABELS,
+    OPENING_DAYS,
+    OPENING_DAYS_FR,
+    languageFlagEmoji,
+    languageFlagImageSrc,
+} from "@/lib/domain-profile-options";
 import dynamic from "next/dynamic";
 
-// MapLibre must only load in the browser (no SSR of maplibre-gl)
 const DomainMap = dynamic(() => import('@/components/DomainMap'), {
     ssr: false,
-    loading: () => <div className="w-full h-96 bg-gray-200 flex items-center justify-center rounded-lg">Chargement de la carte...</div>
+    loading: () => (
+        <div className="w-full h-[420px] bg-gray-200 flex items-center justify-center rounded-xl">
+            Chargement de la carte...
+        </div>
+    ),
 });
 
-const DAY_FR: Record<string, string> = {
-  Monday: 'Lundi',
-  Tuesday: 'Mardi',
-  Wednesday: 'Mercredi',
-  Thursday: 'Jeudi',
-  Friday: 'Vendredi',
-  Saturday: 'Samedi',
-  Sunday: 'Dimanche',
-};
+const DAY_FR: Record<string, string> = { ...OPENING_DAYS_FR };
+const WINE_GLASS_ICON = 'https://api.rosedesvins.co/v1/web/image/type-of-experience';
+const BRAND_GREEN = '#3A7B59';
 
-function languageFlag(language: string): React.ReactNode {
-  const lang = language.trim().toLowerCase();
-  if (lang === 'russe' || lang === 'russian') {
+function formatLanguageLabel(language: string): string {
+    const lang = language.trim().toLowerCase();
+    if (lang === 'francais' || lang === 'français' || lang === 'french') return 'Français';
+    if (lang === 'english' || lang === 'anglais') return 'English';
+    if (lang === 'deutsch' || lang === 'german' || lang === 'allemand') return 'Deutsch';
+    if (lang === 'italiano' || lang === 'italien' || lang === 'italian') return 'Italiano';
+    if (lang === 'russe' || lang === 'russian') return 'Russe';
+    return language.trim();
+}
+
+function CircularLanguageFlag({ language, size = 32 }: { language: string; size?: number }) {
+    const imageSrc = languageFlagImageSrc(language);
     return (
-      <span
-        className="inline-block w-4 h-3 rounded-[1px] overflow-hidden shrink-0"
-        style={{ background: 'linear-gradient(to bottom, #fff 33.3%, #0039a6 33.3%, #0039a6 66.6%, #d52b1e 66.6%)' }}
-        aria-hidden
-      />
+        <span
+            className="inline-flex items-center justify-center rounded-full overflow-hidden bg-white shrink-0 shadow-sm"
+            style={{ width: size, height: size }}
+            title={language}
+            aria-label={language}
+        >
+            {imageSrc ? (
+                <img src={imageSrc} alt={language} className="h-full w-full object-cover" />
+            ) : (
+                <span className="text-sm leading-none">{languageFlagEmoji(language)}</span>
+            )}
+        </span>
     );
-  }
-  const flag =
-    lang === 'français' || lang === 'french' ? '🇫🇷' :
-    lang === 'anglais' || lang === 'english' ? '🇬🇧' :
-    lang === 'español' || lang === 'spanish' || lang === 'espagnol' ? '🇪🇸' :
-    lang === 'deutsch' || lang === 'german' || lang === 'allemand' ? '🇩🇪' :
-    lang === 'italien' || lang === 'italian' ? '🇮🇹' :
-    '🌐';
-  return <span className="text-sm leading-none" aria-hidden>{flag}</span>;
+}
+
+function buildGoogleMapsUrl(location: DomainLocation, domainName?: string): string {
+    if (location.domainLatitude != null && location.domainLongitude != null) {
+        return `https://www.google.com/maps/search/?api=1&query=${location.domainLatitude},${location.domainLongitude}`;
+    }
+    const query = [domainName, location.address, location.codePostal, location.city]
+        .filter(Boolean)
+        .join(' ');
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function formatPaymentMethod(method: string): string {
+    return PAYMENT_METHOD_LABELS[method] || method;
 }
 
 function ExpandableText({
@@ -116,34 +142,51 @@ function ExpandableText({
     );
 }
 
-function parseTimeTo24h(timeStr: string, fallbackPeriod?: 'AM' | 'PM'): string {
-  const m = timeStr.trim().match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
-  if (!m) return timeStr;
-  let h = parseInt(m[1]);
-  const min = m[2] ?? '00';
-  const period = (m[3]?.toUpperCase() ?? fallbackPeriod) as 'AM' | 'PM' | undefined;
-  if (period === 'PM' && h < 12) h += 12;
-  if (period === 'AM' && h === 12) h = 0;
-  return `${h}h${min}`;
+function formatFrenchTime(timeStr: string): string {
+    const trimmed = timeStr.trim();
+    const m24 = trimmed.match(/^(\d{1,2}):(\d{2})$/);
+    if (m24) {
+        return `${parseInt(m24[1], 10)}h${m24[2]}`;
+    }
+    const m = trimmed.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+    if (!m) return trimmed;
+    let h = parseInt(m[1], 10);
+    const min = m[2] ?? '00';
+    const period = m[3]?.toUpperCase() as 'AM' | 'PM' | undefined;
+    if (period === 'PM' && h < 12) h += 12;
+    if (period === 'AM' && h === 12) h = 0;
+    return `${h}h${min}`;
 }
 
 const HOURS_FR: Record<string, string> = {
-  'open 24 hours': 'Ouvert 24h/24',
-  'closed': 'Fermé',
+    'open 24 hours': 'Ouvert 24h/24',
+    closed: 'Fermé',
 };
 
 function convertTimeRange(range: string): string {
-  const lower = range.trim().toLowerCase();
-  if (HOURS_FR[lower]) return HOURS_FR[lower];
-  const parts = range.split('–');
-  if (parts.length === 2) {
-    const endPeriodMatch = parts[1].match(/(AM|PM)$/i);
-    const endPeriod = endPeriodMatch ? endPeriodMatch[1].toUpperCase() as 'AM' | 'PM' : undefined;
-    const start = parseTimeTo24h(parts[0].trim(), endPeriod);
-    const end = parseTimeTo24h(parts[1].trim(), endPeriod);
-    return `${start}–${end}`;
-  }
-  return parseTimeTo24h(range.trim());
+    const lower = range.trim().toLowerCase();
+    if (HOURS_FR[lower]) return HOURS_FR[lower];
+
+    const hyphenParts = range.split(/\s*[–-]\s*/);
+    if (hyphenParts.length === 2) {
+        const endPeriodMatch = hyphenParts[1].match(/(AM|PM)$/i);
+        const endPeriod = endPeriodMatch
+            ? (endPeriodMatch[1].toUpperCase() as 'AM' | 'PM')
+            : undefined;
+        const startRaw = hyphenParts[0].trim();
+        const endRaw = hyphenParts[1].replace(/\s*(AM|PM)$/i, '').trim();
+
+        if (/^\d{1,2}:\d{2}/.test(startRaw) && /^\d{1,2}:\d{2}/.test(endRaw)) {
+            return `${formatFrenchTime(startRaw)}–${formatFrenchTime(endRaw)}`;
+        }
+
+        const startWithPeriod = endPeriod && !/(AM|PM)$/i.test(startRaw)
+            ? `${startRaw} ${endPeriod}`
+            : startRaw;
+        return `${formatFrenchTime(startWithPeriod)}–${formatFrenchTime(hyphenParts[1].trim())}`;
+    }
+
+    return formatFrenchTime(range.trim());
 }
 
 interface ExperienceDomainClientProps {
@@ -207,8 +250,8 @@ export default function ExperienceDomainClient({
                     <Skeleton className="h-12 w-3/4 mb-4" />
                     <Skeleton className="h-6 w-1/2 mb-8" />
                     <Skeleton className="h-[400px] w-full mb-8" />
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {[1, 2, 3].map((i) => (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {[1, 2].map((i) => (
                             <Skeleton key={i} className="h-96 w-full" />
                         ))}
                     </div>
@@ -231,168 +274,232 @@ export default function ExperienceDomainClient({
     const heroImageUrl = toCssImageUrl(domainProfile.domainProfilePictureUrl)
         || 'url(/assets/bourillon-orleans-entrance.webp)';
 
+    const activeServices = (domainProfile.services || []).filter((service) => service.isActive);
+
+    const servicePrices = activeServices
+        .map((s) => s.pricePerPerson)
+        .filter((p) => typeof p === 'number');
+    const priceLabel = servicePrices.length
+        ? (() => {
+            const min = Math.min(...servicePrices);
+            const max = Math.max(...servicePrices);
+            return min === max ? `${min}€` : `${min} - ${max}€`;
+        })()
+        : (() => {
+            const mini = domainProfile.prixMini;
+            const maxi = domainProfile.prixMaxi;
+            if (typeof mini === 'number' && typeof maxi === 'number') {
+                return mini === maxi ? `${mini}€` : `${mini} - ${maxi}€`;
+            }
+            if (typeof mini === 'number') return `${mini}€`;
+            if (typeof maxi === 'number') return `${maxi}€`;
+            return null;
+        })();
+
+    const profileLanguages = domainProfile.languages?.length
+        ? domainProfile.languages
+        : Array.from(
+            new Set(
+                activeServices.flatMap((s) => s.languagesOffered || []).filter((lang) => {
+                    const value = lang.trim().toLowerCase();
+                    return value && value !== 'autre' && value !== 'other';
+                }),
+            ),
+        );
+
+    const classifications = (domainProfile.classifications || []).filter(
+        (c): c is keyof typeof CLASSIFICATION_LOGOS => c in CLASSIFICATION_LOGOS,
+    );
+
+    const hours = domainProfile.openingHours;
+    let openingHoursEntries: Array<readonly [string, string[] | string]> = [];
+    if (hours && typeof hours === 'object') {
+        const ordered = OPENING_DAYS.filter((day) => {
+            const value = hours[day];
+            return Array.isArray(value) ? value.length > 0 : !!value;
+        }).map((day) => [day, hours[day]] as const);
+        openingHoursEntries = ordered.length
+            ? ordered
+            : Object.entries(hours).filter(([, value]) =>
+                Array.isArray(value) ? value.length > 0 : !!value,
+            );
+    }
+
+    const googleMapsUrl = location ? buildGoogleMapsUrl(location, domainProfile.domainName) : null;
+    const websiteUrl = domainProfile.siteWeb?.trim() || null;
+    const nonempty = (values?: string[] | null) =>
+        (values || []).map((v) => String(v).trim()).filter(Boolean);
+    const cepages = nonempty(domainProfile.cepages);
+    const informationsPratiques = nonempty(domainProfile.informationsPratiques);
+    const paymentMethods = nonempty(domainProfile.paymentMethods);
+    // Prefer domain logo; fall back to profile picture only when other info-bar data exists
+    const logoUrl = domainProfile.domainLogoUrl || domainProfile.domainProfilePictureUrl || null;
+    // Green bar only when there is real bar content (not logo/photo alone)
+    const showInfoBar =
+        profileLanguages.length > 0 ||
+        !!priceLabel ||
+        classifications.length > 0;
+    const showDetailRows =
+        cepages.length > 0 || informationsPratiques.length > 0 || paymentMethods.length > 0;
+
     return (
         <LandingPageLayout>
-            {/* Hero Section */}
+            {/* Hero */}
             <section
-                className="relative flex min-h-[400px] md:min-h-[400px] items-center bg-cover bg-center text-white"
+                className="relative flex min-h-[380px] md:min-h-[420px] items-end md:items-center bg-cover bg-center text-white"
                 style={{
-                    backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), ${heroImageUrl}`,
+                    backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.42)), ${heroImageUrl}`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center center',
                     backgroundRepeat: 'no-repeat',
                 }}
             >
-                <div className="relative z-10 w-full max-w-6xl mx-auto px-4 py-6">
-                    {/* Breadcrumb */}
-                    <div className="flex flex-wrap items-center text-white text-sm mb-6">
+                <div className="relative z-10 w-full max-w-6xl mx-auto px-4 py-8 md:py-10">
+                    <div className="flex flex-wrap items-center text-white/95 text-sm mb-5">
                         <Home className="w-4 h-4 mr-2 shrink-0" />
-                        <Link href="/regions" className="hover:text-white/90 transition-colors">
-                            <span>France</span>
+                        <Link href="/regions" className="hover:text-white transition-colors">
+                            France
                         </Link>
                         <span className="mx-2">&gt;</span>
-                        <Link href={`/region/${regionSlug}`} className="hover:text-white/90 transition-colors">
-                            <span>{displayRegionName}</span>
+                        <Link href={`/region/${regionSlug}`} className="hover:text-white transition-colors">
+                            {displayRegionName}
                         </Link>
                         {location?.city && (
                             <>
                                 <span className="mx-2">&gt;</span>
-                                <MapPin className="w-4 h-4 mr-1.5 shrink-0" />
                                 <span>{location.city}</span>
                             </>
                         )}
                     </div>
 
-                    {/* Title */}
-                    <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 max-w-3xl">
+                    <h1 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold text-white mb-4 max-w-3xl leading-tight">
                         {domainProfile.domainName}
                     </h1>
 
-                    {/* Description */}
                     {domainProfile.domainDescription && (
                         <ExpandableText
                             text={domainProfile.domainDescription}
-                            wrapperClassName="max-w-[71.4rem]"
-                            className="text-white text-base md:text-lg leading-relaxed"
-                            collapsedClassName="line-clamp-2 md:line-clamp-5"
+                            wrapperClassName="max-w-3xl"
+                            className="text-white/95 text-base md:text-lg leading-relaxed"
+                            collapsedClassName="line-clamp-3 md:line-clamp-4"
                             buttonClassName="mt-2 inline-flex items-center gap-1 text-white/90 hover:text-white font-medium text-sm"
                         />
                     )}
                 </div>
             </section>
 
-            {/* Main Content */}
-            <div className="max-w-6xl mx-auto px-4 py-8">
-                {/* Static Experience Card - Shows when it's a non-client domain */}
+            {/* Green info bar — mockup order: logo | Langues | Prix | classifications */}
+            {showInfoBar && (
+                <section className="bg-[color:var(--brand-green,#3A7B59)] text-white" style={{ backgroundColor: BRAND_GREEN }}>
+                    <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center gap-x-8 gap-y-4">
+                        {logoUrl && (
+                            <img
+                                src={logoUrl}
+                                alt={`Logo ${domainProfile.domainName || 'domaine'}`}
+                                className="h-16 w-16 rounded-full object-cover bg-white ring-2 ring-white/50 shadow-sm shrink-0"
+                            />
+                        )}
+
+                        {profileLanguages.length > 0 && (
+                            <div className="flex items-center gap-3 flex-wrap">
+                                <span className="text-sm font-semibold whitespace-nowrap">Langues :</span>
+                                <div className="flex items-center gap-2">
+                                    {profileLanguages.map((lang) => (
+                                        <CircularLanguageFlag key={lang} language={lang} size={34} />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {priceLabel && (
+                            <div className="flex items-center gap-2">
+                                <span className="text-sm font-semibold whitespace-nowrap">Prix :</span>
+                                <span className="text-base font-medium">{priceLabel}</span>
+                            </div>
+                        )}
+
+                        {classifications.length > 0 && (
+                            <div className="flex items-center gap-2.5 ml-auto flex-wrap">
+                                {classifications.map((name) => {
+                                    const logo = CLASSIFICATION_LOGOS[name];
+                                    return (
+                                        <img
+                                            key={name}
+                                            src={logo.src}
+                                            alt={logo.alt}
+                                            title={name}
+                                            className="h-12 w-12 rounded-full object-cover bg-white shadow-sm"
+                                        />
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </section>
+            )}
+
+            <div className="max-w-6xl mx-auto px-4 py-10">
+                {/* Non-client static card */}
                 {domainProfile.producer === 'non-client' && (
                     <section className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-8">Visiter le domaine</h2>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {domainProfile.siteWeb ? (
-                                <a
-                                    href={domainProfile.siteWeb}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="bg-white rounded-lg shadow-sm border overflow-hidden flex flex-col hover:shadow-lg transition-shadow"
-                                >
-                                    {domainProfile.mainImage && (
-                                        <img
-                                            src={domainProfile.mainImage}
-                                            alt={domainProfile.domainName || 'Domaine'}
-                                            className="w-full h-48 object-cover"
-                                        />
+                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Visiter le domaine</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="bg-white rounded-xl shadow-sm border overflow-hidden flex flex-col">
+                                {domainProfile.mainImage && (
+                                    <img
+                                        src={domainProfile.mainImage}
+                                        alt={domainProfile.domainName || 'Domaine'}
+                                        className="w-full h-48 object-cover"
+                                    />
+                                )}
+                                <div className="p-5 flex flex-col flex-1">
+                                    {domainProfile.domainName && (
+                                        <h3 className="text-lg font-bold mb-3" style={{ color: BRAND_GREEN }}>
+                                            {domainProfile.domainName}
+                                        </h3>
                                     )}
-                                    <div className="p-5 flex flex-col flex-1">
-                                        {domainProfile.domainName && (
-                                            <h3 className="text-lg font-bold text-primary mb-3">
-                                                {domainProfile.domainName}
-                                            </h3>
-                                        )}
-
-                                        {location?.city && (
-                                            <div className="flex items-center text-sm text-gray-600 mb-3">
-                                                <MapPin className="w-4 h-4 mr-1 text-primary" />
-                                                <span>{location.city}</span>
-                                            </div>
-                                        )}
-
-                                        {domainProfile.openingHours && Object.keys(domainProfile.openingHours).length > 0 && (
-                                            <div className="mb-4">
-                                                <h4 className="text-sm font-semibold text-gray-800 mb-2">Horaires d'ouverture</h4>
-                                                <div className="space-y-1 text-xs text-gray-600">
-                                                    {Object.entries(domainProfile.openingHours).map(([day, hours]) => (
-                                                        <div key={day} className="flex justify-between">
-                                                            <span className="font-medium">{DAY_FR[day] ?? day}</span>
-                                                            <span>{Array.isArray(hours) ? hours.map(convertTimeRange).join(', ') : convertTimeRange(hours as string)}</span>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-
+                                    {location?.city && (
+                                        <div className="flex items-center text-sm text-gray-600 mb-4">
+                                            <MapPin className="w-4 h-4 mr-1" style={{ color: BRAND_GREEN }} />
+                                            <span>{location.city}</span>
+                                        </div>
+                                    )}
+                                    {websiteUrl && (
                                         <Button
-                                            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground mt-auto"
+                                            className="w-full mt-auto text-white hover:opacity-90"
+                                            style={{ backgroundColor: BRAND_GREEN }}
                                             asChild
                                         >
-                                            <span>Visiter le site web</span>
+                                            <a href={websiteUrl} target="_blank" rel="noopener noreferrer">
+                                                Visiter le site web
+                                            </a>
                                         </Button>
-                                    </div>
-                                </a>
-                            ) : (
-                                <div className="bg-white rounded-lg shadow-sm border overflow-hidden flex flex-col">
-                                    {domainProfile.mainImage && (
-                                        <img
-                                            src={domainProfile.mainImage}
-                                            alt={domainProfile.domainName || 'Domaine'}
-                                            className="w-full h-48 object-cover"
-                                        />
                                     )}
-                                    <div className="p-5 flex flex-col flex-1">
-                                        {domainProfile.domainName && (
-                                            <h3 className="text-lg font-bold text-primary mb-3">
-                                                {domainProfile.domainName}
-                                            </h3>
-                                        )}
-
-                                        {location?.city && (
-                                            <div className="flex items-center text-sm text-gray-600 mb-3">
-                                                <MapPin className="w-4 h-4 mr-1 text-primary" />
-                                                <span>{location.city}</span>
-                                            </div>
-                                        )}
-
-                                        {domainProfile.openingHours && Object.keys(domainProfile.openingHours).length > 0 && (
-                                            <div className="mb-4">
-                                                <h4 className="text-sm font-semibold text-gray-800 mb-2">Horaires d'ouverture</h4>
-                                                <div className="space-y-1 text-xs text-gray-600">
-                                                    {Object.entries(domainProfile.openingHours).map(([day, hours]) => (
-                                                        <div key={day} className="flex justify-between">
-                                                            <span className="font-medium">{DAY_FR[day] ?? day}</span>
-                                                            <span>{Array.isArray(hours) ? hours.map(convertTimeRange).join(', ') : convertTimeRange(hours as string)}</span>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
                                 </div>
-                            )}
+                            </div>
                         </div>
                     </section>
                 )}
 
-                {/* Experiences Section */}
-                {domainProfile.services && domainProfile.services.length > 0 && (
-                    <section className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-8">
+                {/* Experiences */}
+                {activeServices.length > 0 && (
+                    <section className="mb-14">
+                        <h2 className="text-2xl md:text-[1.65rem] font-bold text-gray-900 mb-7">
                             {domainProfile.domainName} : Réserver dégustations et expériences
                         </h2>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {domainProfile.services
-                                .filter(service => service.isActive)
-                                .map((service) => (
-                                    <div key={service._id} className="bg-white rounded-lg shadow-sm border overflow-hidden flex flex-col">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {activeServices.map((service) => {
+                                const serviceLangs = (service.languagesOffered || []).filter((lang) => {
+                                    const value = lang.trim().toLowerCase();
+                                    return value && value !== 'autre' && value !== 'other';
+                                });
+
+                                return (
+                                    <div
+                                        key={service._id}
+                                        className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col"
+                                    >
                                         {service.serviceBannerUrl && (
                                             <img
                                                 src={service.serviceBannerUrl}
@@ -401,42 +508,48 @@ export default function ExperienceDomainClient({
                                             />
                                         )}
                                         <div className="p-5 flex flex-col flex-1">
-                                            <h3 className="text-lg font-bold text-primary mb-3">
+                                            <h3
+                                                className="text-lg font-bold mb-3"
+                                                style={{ color: BRAND_GREEN }}
+                                            >
                                                 {service.name}
                                             </h3>
 
-                                            <div className="grid grid-cols-2 gap-2 mb-3 text-sm text-gray-600">
-                                                <div className="flex items-center">
-                                                    <Euro className="w-4 h-4 mr-1 text-primary" />
+                                            <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 mb-3 text-sm text-gray-600">
+                                                <div className="flex items-center gap-1.5">
+                                                    <Euro className="w-4 h-4 shrink-0" style={{ color: BRAND_GREEN }} />
                                                     <span>{service.pricePerPerson} €</span>
                                                 </div>
-                                                <div className="flex items-center">
-                                                    <span className="w-4 h-4 mr-1 text-primary">🍷</span>
+                                                <div className="flex items-center gap-1.5">
+                                                    <img
+                                                        src={WINE_GLASS_ICON}
+                                                        alt=""
+                                                        className="w-4 h-4 object-contain shrink-0"
+                                                        aria-hidden
+                                                    />
                                                     <span>{service.numberOfWinesTasted} vins</span>
                                                 </div>
-                                                <div className="flex items-center">
-                                                    <Clock className="w-4 h-4 mr-1 text-primary" />
+                                                <div className="flex items-center gap-1.5">
+                                                    <Clock className="w-4 h-4 shrink-0" style={{ color: BRAND_GREEN }} />
                                                     <span>{service.timeOfServiceInMinutes} minutes</span>
                                                 </div>
-                                                <div className="flex items-center">
-                                                    <Users className="w-4 h-4 mr-1 text-primary" />
+                                                <div className="flex items-center gap-1.5">
+                                                    <Users className="w-4 h-4 shrink-0" style={{ color: BRAND_GREEN }} />
                                                     <span>{service.numberOfPeople}</span>
                                                 </div>
                                             </div>
 
-                                            {service.languagesOffered && service.languagesOffered.length > 0 && (
+                                            {serviceLangs.length > 0 && (
                                                 <div className="flex items-center gap-3 mb-3 flex-wrap">
-                                                    {service.languagesOffered
-                                                        .filter((lang) => {
-                                                            const value = lang.trim().toLowerCase();
-                                                            return value && value !== 'autre' && value !== 'other';
-                                                        })
-                                                        .map((lang, idx) => (
-                                                            <div key={idx} className="flex items-center gap-1.5 text-xs text-gray-600">
-                                                                {languageFlag(lang)}
-                                                                <span>{lang}</span>
-                                                            </div>
-                                                        ))}
+                                                    {serviceLangs.map((lang, idx) => (
+                                                        <div
+                                                            key={`${lang}-${idx}`}
+                                                            className="flex items-center gap-1.5 text-xs text-gray-600"
+                                                        >
+                                                            <CircularLanguageFlag language={lang} size={22} />
+                                                            <span>{formatLanguageLabel(lang)}</span>
+                                                        </div>
+                                                    ))}
                                                 </div>
                                             )}
 
@@ -445,7 +558,8 @@ export default function ExperienceDomainClient({
                                                     text={service.description}
                                                     className="text-gray-700 text-sm leading-relaxed"
                                                     wrapperClassName="mb-4 flex-1"
-                                                    buttonClassName="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-primary/80"
+                                                    buttonClassName="mt-1 inline-flex items-center gap-1 text-sm font-medium hover:opacity-80"
+                                                    collapsedClassName="line-clamp-2"
                                                 />
                                             )}
 
@@ -461,44 +575,120 @@ export default function ExperienceDomainClient({
                                                             : `/if/booking-widget/${domainProfile.userId}/${service._id}/booking?withLayout=true`,
                                                     )
                                                 }
-                                                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                                                className="w-full text-white hover:opacity-90 rounded-md h-11 font-semibold mt-auto"
+                                                style={{ backgroundColor: BRAND_GREEN }}
                                             >
                                                 Réserver
                                             </Button>
                                         </div>
                                     </div>
-                                ))}
+                                );
+                            })}
                         </div>
                     </section>
                 )}
 
-                {/* Location Section */}
-                {location && location.domainLatitude && location.domainLongitude && (
+                {/* Detail rows — only when populated */}
+                {showDetailRows && (
+                    <section className="mb-12 space-y-5">
+                        {cepages.length > 0 && (
+                            <div>
+                                <p className="text-gray-900">
+                                    <span className="font-bold">Cépages :</span>
+                                    <span className="text-gray-700"> {cepages.join(', ')}</span>
+                                </p>
+                            </div>
+                        )}
+                        {informationsPratiques.length > 0 && (
+                            <div>
+                                <p className="text-gray-900">
+                                    <span className="font-bold">Informations pratiques :</span>
+                                    <span className="text-gray-700"> {informationsPratiques.join(', ')}</span>
+                                </p>
+                            </div>
+                        )}
+                        {paymentMethods.length > 0 && (
+                            <div>
+                                <p className="text-gray-900">
+                                    <span className="font-bold">Moyens de paiement :</span>
+                                    <span className="text-gray-700">
+                                        {' '}
+                                        {paymentMethods.map(formatPaymentMethod).join(', ')}
+                                    </span>
+                                </p>
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {/* Localisation */}
+                {location && (location.domainLatitude || location.domainLongitude || location.address) && (
                     <section className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-6">Localisation</h2>
-                        <div className="bg-white rounded-lg shadow-sm overflow-hidden relative z-0">
-                            <DomainMap
-                                latitude={location.domainLatitude}
-                                longitude={location.domainLongitude}
-                                domainName={domainProfile.domainName}
-                                address={location.address || undefined}
-                                city={location.city || undefined}
-                                codePostal={location.codePostal || undefined}
-                                domainImage={domainProfile.domainProfilePictureUrl || undefined}
-                            />
+                        <h2 className="text-2xl font-bold text-gray-900 mb-5">Localisation</h2>
+                        {location.domainLatitude != null && location.domainLongitude != null && (
+                            <div className="overflow-hidden rounded-xl border border-gray-100 shadow-sm relative z-0 mb-4">
+                                <DomainMap
+                                    latitude={location.domainLatitude}
+                                    longitude={location.domainLongitude}
+                                    domainName={domainProfile.domainName}
+                                    address={location.address || undefined}
+                                    city={location.city || undefined}
+                                    codePostal={location.codePostal || undefined}
+                                    domainImage={domainProfile.domainProfilePictureUrl || undefined}
+                                />
+                            </div>
+                        )}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {googleMapsUrl && (
+                                <a
+                                    href={googleMapsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center justify-center h-12 rounded-md border-2 text-base font-semibold transition-colors hover:bg-[#3A7B59]/08"
+                                    style={{ borderColor: BRAND_GREEN, color: BRAND_GREEN }}
+                                >
+                                    Ouvrir avec Google Maps
+                                </a>
+                            )}
+                            {websiteUrl && (
+                                <a
+                                    href={websiteUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center justify-center h-12 rounded-md text-base font-semibold text-white transition-opacity hover:opacity-90"
+                                    style={{ backgroundColor: BRAND_GREEN }}
+                                >
+                                    Visiter le site web
+                                </a>
+                            )}
                         </div>
                     </section>
                 )}
 
-                {/* Return Button */}
-                <div className="flex justify-center">
-                    <Button
-                        onClick={() => router.push(`/region/${regionSlug}`)}
-                        className="bg-primary hover:bg-primary-dark text-white px-8 py-3 text-lg"
-                    >
-                        Retour aux domaines
-                    </Button>
-                </div>
+                {/* Opening hours */}
+                {openingHoursEntries.length > 0 && (
+                    <section className="mb-8 flex flex-col items-center">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-5 text-center">
+                            Horaires d&apos;ouverture
+                        </h2>
+                        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 w-full max-w-lg">
+                            <div className="space-y-3 text-[15px] text-gray-700">
+                                {openingHoursEntries.map(([day, dayHours]) => (
+                                    <div key={day} className="flex justify-between gap-6">
+                                        <span className="font-semibold text-gray-900 min-w-[5.5rem]">
+                                            {DAY_FR[day] ?? day}
+                                        </span>
+                                        <span className="text-right text-gray-700">
+                                            {Array.isArray(dayHours)
+                                                ? dayHours.map(convertTimeRange).join(', ')
+                                                : convertTimeRange(String(dayHours))}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+                )}
             </div>
         </LandingPageLayout>
     );

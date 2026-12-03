@@ -51,7 +51,7 @@ export default function DomainMap({ latitude, longitude, domainName, address, ci
     el.style.justifyContent = 'center';
     el.style.overflow = 'hidden';
     el.style.cursor = 'pointer';
-    
+
     const img = document.createElement('img');
     img.src = 'https://api.rosedesvins.co/v1/web/image/type-of-experience';
     img.alt = 'wine glass';
