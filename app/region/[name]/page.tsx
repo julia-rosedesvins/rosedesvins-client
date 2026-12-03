@@ -81,7 +81,7 @@ export default async function RegionPage({ params, searchParams }: PageProps) {
   const initialDomains = (data?.domains as Domain[]) ?? [];
   const initialTotalPages = data?.totalPages ?? 0;
 
-  return (
+    return (
     <>
       <JsonLdScript
         data={[

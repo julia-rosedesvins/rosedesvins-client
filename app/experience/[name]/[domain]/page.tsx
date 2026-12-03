@@ -136,7 +136,7 @@ export default async function ExperienceDomainPage({ params }: PageProps) {
   const displayName = initialDomainProfile?.domainName || 'Domaine viticole';
   const domainSlug = initialDomainProfile?.slug || domain;
 
-  return (
+    return (
     <>
       {initialDomainProfile && (
         <JsonLdScript
