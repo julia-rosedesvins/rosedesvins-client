@@ -169,11 +169,9 @@ export default function ExperienceDomainClient({
     const isLegacyObjectId = /^[0-9a-fA-F]{24}$/.test(domainId);
 
     useEffect(() => {
-        if (initialDomainProfile) return;
-
         const fetchDomainProfile = async () => {
             try {
-                setLoading(true);
+                if (!initialDomainProfile) setLoading(true);
                 try {
                     if (isLegacyObjectId) throw new Error('legacy id, skip slug lookup');
                     const response = await domainProfileService.getPublicDomainProfileBySlug(domainId);
@@ -271,7 +269,7 @@ export default function ExperienceDomainClient({
                     </h1>
 
                     {/* Description */}
-                    {domainProfile.domainDescription ? (
+                    {domainProfile.domainDescription && (
                         <ExpandableText
                             text={domainProfile.domainDescription}
                             wrapperClassName="max-w-[71.4rem]"
@@ -279,10 +277,6 @@ export default function ExperienceDomainClient({
                             collapsedClassName="line-clamp-2 md:line-clamp-5"
                             buttonClassName="mt-2 inline-flex items-center gap-1 text-white/90 hover:text-white font-medium text-sm"
                         />
-                    ) : (
-                        <p className="text-white/80 text-base md:text-lg italic max-w-[71.4rem]">
-                            Aucune description disponible pour ce domaine.
-                        </p>
                     )}
                 </div>
             </section>
