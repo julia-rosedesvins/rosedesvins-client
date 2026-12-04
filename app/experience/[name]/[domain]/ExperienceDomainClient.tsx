@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import LandingPageLayout from "@/components/LandingPageLayout";
 import { domainProfileService, DomainProfile, DomainLocation } from "@/services/domain-profile.service";
+import { regionService, type Domain as NearbyDomain } from "@/services/region.service";
 import { decodeRouteParam, slugify } from "@/lib/seo/site";
-import { toCssImageUrl } from "@/lib/media-url";
+import { toCssImageUrl, resolveImageUrl } from "@/lib/media-url";
 import { bookingPath, getServiceSlug } from "@/lib/booking-slugs";
 import {
     CLASSIFICATION_LOGOS,
@@ -209,6 +210,7 @@ export default function ExperienceDomainClient({
     const [domainProfile, setDomainProfile] = useState<DomainProfile | null>(initialDomainProfile);
     const [location, setLocation] = useState<DomainLocation | null>(initialLocation);
     const [loading, setLoading] = useState(!initialDomainProfile);
+    const [nearbyDomains, setNearbyDomains] = useState<NearbyDomain[]>([]);
 
     const isLegacyObjectId = /^[0-9a-fA-F]{24}$/.test(domainId);
 
@@ -243,6 +245,37 @@ export default function ExperienceDomainClient({
             fetchDomainProfile();
         }
     }, [domainId, initialDomainProfile, isLegacyObjectId]);
+
+    useEffect(() => {
+        if (!displayRegionName || !domainProfile) return;
+
+        let cancelled = false;
+        const currentSlug = domainProfile.slug || domainId;
+        const currentId = domainProfile._id || domainId;
+
+        const fetchNearby = async () => {
+            try {
+                const response = await regionService.getRegionByName(displayRegionName, 1, 6);
+                if (cancelled) return;
+                const others = (response.domains || []).filter((d) => {
+                    const slug = d.slug || '';
+                    const id = d.domainId || '';
+                    if (currentSlug && (slug === currentSlug || id === currentSlug)) return false;
+                    if (currentId && (id === currentId || slug === currentId)) return false;
+                    return true;
+                });
+                setNearbyDomains(others.slice(0, 3));
+            } catch (error) {
+                console.error('Error fetching nearby domains:', error);
+                if (!cancelled) setNearbyDomains([]);
+            }
+        };
+
+        fetchNearby();
+        return () => {
+            cancelled = true;
+        };
+    }, [displayRegionName, domainProfile, domainId]);
 
     if (loading) {
         return (
@@ -726,6 +759,75 @@ export default function ExperienceDomainClient({
                                     </div>
                                 ))}
                             </div>
+                        </div>
+                    </section>
+                )}
+
+                {/* Nearby tastings */}
+                {nearbyDomains.length > 0 && (
+                    <section className="mb-4 pt-4">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-8 text-center">
+                            Autres dégustations aux alentours de {displayRegionName}
+                        </h2>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {nearbyDomains.map((nearby) => {
+                                const imageSrc =
+                                    resolveImageUrl(nearby.domainProfilePictureUrl) ||
+                                    resolveImageUrl(nearby.mainImage) ||
+                                    '';
+                                const profileHref = `/experience/${regionSlug}/${nearby.slug || nearby.domainId}`;
+                                return (
+                                    <div
+                                        key={nearby.domainId || nearby.slug || nearby.domainName}
+                                        className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex flex-col"
+                                    >
+                                        {imageSrc ? (
+                                            <img
+                                                src={imageSrc}
+                                                alt={nearby.domainName}
+                                                className="w-full h-44 object-cover"
+                                            />
+                                        ) : (
+                                            <div className="w-full h-44 bg-gray-100" />
+                                        )}
+                                        <div className="p-4 flex flex-col flex-1">
+                                            <div className="flex items-start justify-between gap-3 mb-2">
+                                                <h3
+                                                    className="text-base font-bold leading-snug"
+                                                    style={{ color: BRAND_GREEN }}
+                                                >
+                                                    {nearby.domainName}
+                                                </h3>
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    className="shrink-0 text-white hover:opacity-90 rounded-md h-8 px-3 text-xs font-semibold"
+                                                    style={{ backgroundColor: BRAND_GREEN }}
+                                                >
+                                                    <Link href={profileHref}>Voir le profil</Link>
+                                                </Button>
+                                            </div>
+                                            <p className="text-xs text-gray-500 mb-1">
+                                                {nearby.category || 'Dégustations'}
+                                            </p>
+                                            {typeof nearby.domainPrice === 'number' && (
+                                                <p className="text-sm text-gray-900 mb-2">
+                                                    € {nearby.domainPrice}
+                                                </p>
+                                            )}
+                                            {nearby.domainDescription && (
+                                                <ExpandableText
+                                                    text={nearby.domainDescription}
+                                                    className="text-gray-600 text-sm leading-relaxed"
+                                                    wrapperClassName="mt-auto"
+                                                    buttonClassName="mt-1 inline-flex items-center gap-1 text-sm font-medium hover:opacity-80 text-[#3A7B59]"
+                                                    collapsedClassName="line-clamp-3"
+                                                />
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </section>
                 )}
