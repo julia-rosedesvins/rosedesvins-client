@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { MapPin, Home, Euro, Clock, Users, ChevronDown } from "lucide-react";
+import { MapPin, Home, Euro, Clock, Users, ChevronDown, Grape, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import LandingPageLayout from "@/components/LandingPageLayout";
@@ -18,6 +18,7 @@ import {
     OPENING_DAYS_FR,
     languageFlagEmoji,
     languageFlagImageSrc,
+    couleurDropImageSrc,
 } from "@/lib/domain-profile-options";
 import dynamic from "next/dynamic";
 
@@ -330,6 +331,7 @@ export default function ExperienceDomainClient({
     const nonempty = (values?: string[] | null) =>
         (values || []).map((v) => String(v).trim()).filter(Boolean);
     const cepages = nonempty(domainProfile.cepages);
+    const couleurs = nonempty(domainProfile.couleurs);
     const informationsPratiques = nonempty(domainProfile.informationsPratiques);
     const paymentMethods = nonempty(domainProfile.paymentMethods);
     // Prefer domain logo; fall back to profile picture only when other info-bar data exists
@@ -337,6 +339,7 @@ export default function ExperienceDomainClient({
     // Green bar only when there is real bar content (not logo/photo alone)
     const showInfoBar =
         profileLanguages.length > 0 ||
+        couleurs.length > 0 ||
         !!priceLabel ||
         classifications.length > 0;
     const showDetailRows =
@@ -388,15 +391,15 @@ export default function ExperienceDomainClient({
                 </div>
             </section>
 
-            {/* Green info bar — mockup order: logo | Langues | Prix | classifications */}
+            {/* Green info bar — logo | Langues | Couleur | Prix | classifications */}
             {showInfoBar && (
-                <section className="bg-[color:var(--brand-green,#3A7B59)] text-white" style={{ backgroundColor: BRAND_GREEN }}>
+                <section className="text-white" style={{ backgroundColor: BRAND_GREEN }}>
                     <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center gap-x-8 gap-y-4">
                         {logoUrl && (
                             <img
                                 src={logoUrl}
                                 alt={`Logo ${domainProfile.domainName || 'domaine'}`}
-                                className="h-16 w-16 rounded-full object-cover bg-white ring-2 ring-white/50 shadow-sm shrink-0"
+                                className="h-14 w-14 rounded-full object-cover bg-white ring-2 ring-white/50 shadow-sm shrink-0"
                             />
                         )}
 
@@ -407,6 +410,28 @@ export default function ExperienceDomainClient({
                                     {profileLanguages.map((lang) => (
                                         <CircularLanguageFlag key={lang} language={lang} size={34} />
                                     ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {couleurs.length > 0 && (
+                            <div className="flex items-center gap-3 flex-wrap">
+                                <span className="text-sm font-semibold whitespace-nowrap">Couleur :</span>
+                                <div className="flex items-center gap-1.5">
+                                    {couleurs.map((couleur) => {
+                                        const dropSrc = couleurDropImageSrc(couleur);
+                                        return dropSrc ? (
+                                            <img
+                                                key={couleur}
+                                                src={dropSrc}
+                                                alt={couleur}
+                                                title={couleur}
+                                                className="h-8 w-8 object-contain"
+                                            />
+                                        ) : (
+                                            <span key={couleur} className="text-sm">{couleur}</span>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         )}
@@ -428,7 +453,7 @@ export default function ExperienceDomainClient({
                                             src={logo.src}
                                             alt={logo.alt}
                                             title={name}
-                                            className="h-12 w-12 rounded-full object-cover bg-white shadow-sm"
+                                            className="h-12 w-12 rounded-full object-contain bg-white shadow-sm"
                                         />
                                     );
                                 })}
@@ -590,26 +615,41 @@ export default function ExperienceDomainClient({
 
                 {/* Detail rows — only when populated */}
                 {showDetailRows && (
-                    <section className="mb-12 space-y-5">
+                    <section className="mb-12 space-y-4">
                         {cepages.length > 0 && (
-                            <div>
-                                <p className="text-gray-900">
+                            <div className="flex items-start gap-2.5 text-gray-900">
+                                <Grape
+                                    className="w-5 h-5 mt-0.5 shrink-0"
+                                    style={{ color: BRAND_GREEN }}
+                                    aria-hidden
+                                />
+                                <p>
                                     <span className="font-bold">Cépages :</span>
                                     <span className="text-gray-700"> {cepages.join(', ')}</span>
                                 </p>
                             </div>
                         )}
                         {informationsPratiques.length > 0 && (
-                            <div>
-                                <p className="text-gray-900">
+                            <div className="flex items-start gap-2.5 text-gray-900">
+                                <Info
+                                    className="w-5 h-5 mt-0.5 shrink-0"
+                                    style={{ color: BRAND_GREEN }}
+                                    aria-hidden
+                                />
+                                <p>
                                     <span className="font-bold">Informations pratiques :</span>
                                     <span className="text-gray-700"> {informationsPratiques.join(', ')}</span>
                                 </p>
                             </div>
                         )}
                         {paymentMethods.length > 0 && (
-                            <div>
-                                <p className="text-gray-900">
+                            <div className="flex items-start gap-2.5 text-gray-900">
+                                <Euro
+                                    className="w-5 h-5 mt-0.5 shrink-0"
+                                    style={{ color: BRAND_GREEN }}
+                                    aria-hidden
+                                />
+                                <p>
                                     <span className="font-bold">Moyens de paiement :</span>
                                     <span className="text-gray-700">
                                         {' '}
