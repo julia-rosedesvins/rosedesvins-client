@@ -15,6 +15,7 @@ import {
   VigneronDuMois,
 } from "@/services/vigneron-du-mois.service"
 import toast from "react-hot-toast"
+import { assertImageMinSide, getUploadErrorMessage } from "@/lib/image-upload"
 
 export default function AdminVigneronDuMoisPage() {
   const { admin, isLoading } = useAdmin()
@@ -55,9 +56,16 @@ export default function AdminVigneronDuMoisPage() {
     if (admin) load()
   }, [admin])
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    try {
+      await assertImageMinSide(file)
+    } catch (err: any) {
+      toast.error(err?.message || "Image trop petite")
+      e.target.value = ""
+      return
+    }
     setSelectedFile(file)
     setPreviewUrl(URL.createObjectURL(file))
   }
@@ -86,7 +94,7 @@ export default function AdminVigneronDuMoisPage() {
       await load()
     } catch (error) {
       console.error(error)
-      toast.error("Erreur lors de l'enregistrement")
+      toast.error(getUploadErrorMessage(error, "Erreur lors de l'enregistrement"))
     } finally {
       setSaving(false)
       setUploading(false)

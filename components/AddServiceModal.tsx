@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState, useEffect } from "react";
 import { X, Wine, Users, Clock, Euro, Upload, Image as ImageIcon } from "lucide-react";
 import { adminExperienceCategoriesService, ExperienceCategory } from "@/services/admin-experience-categories.service";
+import { assertImageMinSide } from "@/lib/image-upload";
 
 interface AddServiceModalProps {
   isOpen: boolean;
@@ -60,7 +61,7 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
     }
   };
 
-  const handleBannerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBannerChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       // Validate file size - 800KB limit
@@ -76,9 +77,16 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
         return;
       }
       
-      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
       if (!allowedTypes.includes(file.type)) {
-        setErrors(prev => ({ ...prev, banner: "Format non supporté. Utilisez JPG, PNG ou WebP" }));
+        setErrors(prev => ({ ...prev, banner: "Format non supporté. Utilisez JPG, PNG, WebP, GIF ou HEIC" }));
+        return;
+      }
+
+      try {
+        await assertImageMinSide(file);
+      } catch (err: any) {
+        setErrors(prev => ({ ...prev, banner: err?.message || 'Image trop petite' }));
         return;
       }
 

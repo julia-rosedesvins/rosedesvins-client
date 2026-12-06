@@ -37,6 +37,7 @@ import { adminRegionsService, Region, CreateRegionData, UpdateRegionData } from 
 import toast from 'react-hot-toast'
 import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
+import { assertImageMinSide, getUploadErrorMessage } from "@/lib/image-upload"
 
 export default function AdminRegionsPage() {
   const { admin, isLoading } = useAdmin();
@@ -133,7 +134,12 @@ export default function AdminRegionsPage() {
         try {
           await adminRegionsService.uploadThumbnail(response.data._id, selectedFile);
         } catch (error: any) {
-          toast.error('Région créée mais erreur lors du téléchargement de la miniature');
+          toast.error(
+            getUploadErrorMessage(
+              error,
+              'Région créée mais erreur lors du téléchargement de la miniature',
+            ),
+          );
         }
       }
       
@@ -154,7 +160,7 @@ export default function AdminRegionsPage() {
         try {
           await adminRegionsService.uploadThumbnail(selectedRegion._id, selectedFile);
         } catch (error: any) {
-          toast.error('Erreur lors du téléchargement de la miniature');
+          toast.error(getUploadErrorMessage(error, 'Erreur lors du téléchargement de la miniature'));
           return;
         }
       }
@@ -183,9 +189,16 @@ export default function AdminRegionsPage() {
     }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      try {
+        await assertImageMinSide(file);
+      } catch (err: any) {
+        toast.error(err?.message || 'Image trop petite');
+        e.target.value = '';
+        return;
+      }
       setSelectedFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -206,7 +219,7 @@ export default function AdminRegionsPage() {
       setPreviewUrl(null);
       fetchRegions();
     } catch (error: any) {
-      toast.error('Erreur lors du téléchargement de la miniature');
+      toast.error(getUploadErrorMessage(error, 'Erreur lors du téléchargement de la miniature'));
     } finally {
       setUploadingThumbnail(false);
     }

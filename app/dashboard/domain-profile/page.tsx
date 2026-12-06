@@ -24,6 +24,7 @@ import toast from "react-hot-toast";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { assertImageMinSide, getUploadErrorMessage } from "@/lib/image-upload";
 import {
     CEPAGES_OPTIONS,
     COULEURS_OPTIONS,
@@ -312,7 +313,7 @@ export default function UserDomainProfile() {
         });
     };
 
-    const handleFileChange = (field: 'domainProfilePicture' | 'domainLogo', file: File | null) => {
+    const handleFileChange = async (field: 'domainProfilePicture' | 'domainLogo', file: File | null) => {
         if (!file) {
             if (field === 'domainProfilePicture') {
                 setDomainProfilePicture(null);
@@ -340,9 +341,16 @@ export default function UserDomainProfile() {
         }
 
         // Validate file type
-        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
         if (!allowedTypes.includes(file.type)) {
-            toast.error('Format de fichier non supporté. Utilisez JPG, PNG ou WebP.');
+            toast.error('Format de fichier non supporté. Utilisez JPG, PNG, WebP, GIF ou HEIC.');
+            return;
+        }
+
+        try {
+            await assertImageMinSide(file);
+        } catch (err: any) {
+            toast.error(err?.message || 'Image trop petite');
             return;
         }
 
@@ -414,7 +422,7 @@ export default function UserDomainProfile() {
             }
         } catch (error: any) {
             console.error('Error saving domain profile:', error);
-            const errorMessage = error?.message || 'Échec de la sauvegarde du profil du domaine';
+            const errorMessage = getUploadErrorMessage(error, 'Échec de la sauvegarde du profil du domaine');
             setError(errorMessage);
             toast.error(errorMessage);
         } finally {
@@ -741,7 +749,7 @@ export default function UserDomainProfile() {
             toast.success('Service ajouté avec succès !');
         } catch (error: any) {
             console.error('Error adding service:', error);
-            toast.error(error.message || 'Échec de l\'ajout du service');
+            toast.error(getUploadErrorMessage(error, 'Échec de l\'ajout du service'));
         }
     };
 
@@ -782,7 +790,7 @@ export default function UserDomainProfile() {
             toast.success('Service mis à jour avec succès !');
         } catch (error: any) {
             console.error('Error updating service:', error);
-            toast.error(error.message || 'Échec de la mise à jour du service');
+            toast.error(getUploadErrorMessage(error, 'Échec de la mise à jour du service'));
         }
     };
 

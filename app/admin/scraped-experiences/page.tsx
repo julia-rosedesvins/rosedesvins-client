@@ -43,6 +43,7 @@ import {
 import { adminExperienceCategoriesService, ExperienceCategory } from '@/services/admin-experience-categories.service'
 import toast from 'react-hot-toast'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { assertImageMinSide, getUploadErrorMessage } from '@/lib/image-upload'
 
 export default function AdminScrapedExperiencesPage() {
   const { admin, isLoading } = useAdmin();
@@ -203,7 +204,12 @@ export default function AdminScrapedExperiencesPage() {
         try {
           await adminStaticExperiencesService.uploadMainImage(response._id, selectedFile);
         } catch (error: any) {
-          toast.error('Expérience créée mais erreur lors du téléchargement de l\'image');
+          toast.error(
+            getUploadErrorMessage(
+              error,
+              'Expérience créée mais erreur lors du téléchargement de l\'image',
+            ),
+          );
         }
       }
 
@@ -211,7 +217,12 @@ export default function AdminScrapedExperiencesPage() {
         try {
           await adminStaticExperiencesService.uploadDomainProfilePic(response._id, selectedDomainProfilePicFile);
         } catch (error: any) {
-          toast.error('Expérience créée mais erreur lors du téléchargement de la photo de profil du domaine');
+          toast.error(
+            getUploadErrorMessage(
+              error,
+              'Expérience créée mais erreur lors du téléchargement de la photo de profil du domaine',
+            ),
+          );
         }
       }
 
@@ -219,7 +230,12 @@ export default function AdminScrapedExperiencesPage() {
         try {
           await adminStaticExperiencesService.uploadDomainLogo(response._id, selectedDomainLogoFile);
         } catch (error: any) {
-          toast.error('Expérience créée mais erreur lors du téléchargement du logo du domaine');
+          toast.error(
+            getUploadErrorMessage(
+              error,
+              'Expérience créée mais erreur lors du téléchargement du logo du domaine',
+            ),
+          );
         }
       }
       
@@ -243,7 +259,7 @@ export default function AdminScrapedExperiencesPage() {
         try {
           await adminStaticExperiencesService.uploadMainImage(selectedExperience._id, selectedFile);
         } catch (error) {
-          toast.error('Erreur lors du téléchargement de l\'image');
+          toast.error(getUploadErrorMessage(error, 'Erreur lors du téléchargement de l\'image'));
           setUploadingImage(false);
           return;
         }
@@ -255,7 +271,9 @@ export default function AdminScrapedExperiencesPage() {
         try {
           await adminStaticExperiencesService.uploadDomainProfilePic(selectedExperience._id, selectedDomainProfilePicFile);
         } catch (error) {
-          toast.error('Erreur lors du téléchargement de la photo de profil du domaine');
+          toast.error(
+            getUploadErrorMessage(error, 'Erreur lors du téléchargement de la photo de profil du domaine'),
+          );
           setUploadingImage(false);
           return;
         }
@@ -267,7 +285,7 @@ export default function AdminScrapedExperiencesPage() {
         try {
           await adminStaticExperiencesService.uploadDomainLogo(selectedExperience._id, selectedDomainLogoFile);
         } catch (error) {
-          toast.error('Erreur lors du téléchargement du logo du domaine');
+          toast.error(getUploadErrorMessage(error, 'Erreur lors du téléchargement du logo du domaine'));
           setUploadingImage(false);
           return;
         }
@@ -396,9 +414,16 @@ export default function AdminScrapedExperiencesPage() {
     setSelectedCategoryId('');
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      try {
+        await assertImageMinSide(file);
+      } catch (err: any) {
+        toast.error(err?.message || 'Image trop petite');
+        e.target.value = '';
+        return;
+      }
       setSelectedFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -408,14 +433,36 @@ export default function AdminScrapedExperiencesPage() {
     }
   };
 
-  const handleDomainProfilePicFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDomainProfilePicFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    setSelectedDomainProfilePicFile(file || null);
+    if (!file) {
+      setSelectedDomainProfilePicFile(null);
+      return;
+    }
+    try {
+      await assertImageMinSide(file);
+    } catch (err: any) {
+      toast.error(err?.message || 'Image trop petite');
+      e.target.value = '';
+      return;
+    }
+    setSelectedDomainProfilePicFile(file);
   };
 
-  const handleDomainLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDomainLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    setSelectedDomainLogoFile(file || null);
+    if (!file) {
+      setSelectedDomainLogoFile(null);
+      return;
+    }
+    try {
+      await assertImageMinSide(file);
+    } catch (err: any) {
+      toast.error(err?.message || 'Image trop petite');
+      e.target.value = '';
+      return;
+    }
+    setSelectedDomainLogoFile(file);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {

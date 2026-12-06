@@ -44,6 +44,7 @@ import {
   UpdateExperienceCategoryDto 
 } from '@/services/admin-experience-categories.service'
 import toast from 'react-hot-toast'
+import { assertImageMinSide, getUploadErrorMessage } from '@/lib/image-upload'
 
 export default function AdminExperienceCategoriesPage() {
   const { admin, isLoading } = useAdmin();
@@ -136,7 +137,7 @@ export default function AdminExperienceCategoriesPage() {
     setPreviewUrl(null);
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -146,6 +147,12 @@ export default function AdminExperienceCategoriesPage() {
     }
     if (file.size > MAX_IMAGE_SIZE) {
       toast.error("L'image dépasse 5 Mo");
+      return;
+    }
+    try {
+      await assertImageMinSide(file);
+    } catch (err: any) {
+      toast.error(err?.message || 'Image trop petite');
       return;
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -159,7 +166,12 @@ export default function AdminExperienceCategoriesPage() {
     try {
       await adminExperienceCategoriesService.uploadImage(categoryId, selectedFile);
     } catch (error: any) {
-      toast.error("La catégorie a été enregistrée mais l'image n'a pas pu être téléchargée");
+      toast.error(
+        getUploadErrorMessage(
+          error,
+          "La catégorie a été enregistrée mais l'image n'a pas pu être téléchargée",
+        ),
+      );
     }
   };
 
