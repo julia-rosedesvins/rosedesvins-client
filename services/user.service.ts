@@ -230,6 +230,7 @@ export interface NextReservation {
   eventName: string;
   customerEmail: string;
   phoneNo: string;
+  domainName?: string | null;
 }
 
 export interface BookingChartPoint {

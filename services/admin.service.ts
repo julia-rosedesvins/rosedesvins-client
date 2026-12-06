@@ -1,4 +1,8 @@
 import axios from 'axios';
+import type {
+  DashboardAnalyticsResponse,
+  DashboardPeriod,
+} from './user.service';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5001';
 
@@ -122,6 +126,12 @@ export interface AdminAnalyticsData {
   totalExpiredSubscriptions: number;
   totalOpenSupportTickets: number;
 }
+
+export type {
+  DashboardAnalytics,
+  DashboardPeriod,
+  DashboardAnalyticsResponse,
+} from './user.service';
 
 export interface AdminChangePasswordRequest {
   currentPassword: string;
@@ -367,6 +377,28 @@ class AdminService {
   }> {
     try {
       const response = await apiClient.get('/dashboard-analytics/admin');
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        throw error.response.data as ApiError;
+      }
+      throw new Error('Network error occurred');
+    }
+  }
+
+  /**
+   * Platform-wide booking analytics (all vendors) for the admin dashboard.
+   */
+  async getAdminBookingAnalytics(
+    period: DashboardPeriod = 'year',
+    bookingSources?: string[],
+  ): Promise<DashboardAnalyticsResponse> {
+    try {
+      let url = `/dashboard-analytics/admin/bookings?period=${encodeURIComponent(period)}`;
+      if (bookingSources) {
+        url += `&bookingSources=${encodeURIComponent(bookingSources.join(','))}`;
+      }
+      const response = await apiClient.get<DashboardAnalyticsResponse>(url);
       return response.data;
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
