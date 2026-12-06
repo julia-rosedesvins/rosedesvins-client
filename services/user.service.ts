@@ -72,21 +72,34 @@ export interface UserProfile {
   firstLoginAt?: string;
 }
 
+export interface UserLoginUser {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  domainName: string;
+  mustChangePassword: boolean;
+  firstLogin: boolean;
+}
+
 export interface UserLoginResponse {
   success: boolean;
   message: string;
   data: {
-    user: {
-      id: string;
-      firstName: string;
-      lastName: string;
-      email: string;
-      role: string;
-      domainName: string;
-      mustChangePassword: boolean;
-      firstLogin: boolean;
-    };
+    requiresTwoFactor?: boolean;
+    challengeId?: string;
+    user?: UserLoginUser;
   };
+}
+
+export interface VerifyLogin2faRequest {
+  challengeId: string;
+  code: string;
+}
+
+export interface ResendLogin2faRequest {
+  challengeId: string;
 }
 
 export interface UserProfileResponse {
@@ -323,6 +336,30 @@ class UserService {
   async login(credentials: UserLoginRequest): Promise<UserLoginResponse> {
     try {
       const response = await apiClient.post<UserLoginResponse>('/users/login', credentials);
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        throw error.response.data as ApiError;
+      }
+      throw new Error('Network error occurred');
+    }
+  }
+
+  async verifyLogin2fa(payload: VerifyLogin2faRequest): Promise<UserLoginResponse> {
+    try {
+      const response = await apiClient.post<UserLoginResponse>('/users/login/verify-2fa', payload);
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        throw error.response.data as ApiError;
+      }
+      throw new Error('Network error occurred');
+    }
+  }
+
+  async resendLogin2fa(payload: ResendLogin2faRequest): Promise<UserLoginResponse> {
+    try {
+      const response = await apiClient.post<UserLoginResponse>('/users/login/resend-2fa', payload);
       return response.data;
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {

@@ -2,15 +2,22 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { userService, UserProfile } from '@/services/user.service';
-import { toast, Toaster } from 'react-hot-toast';
+import { userService, UserProfile, UserLoginUser } from '@/services/user.service';
+import { toast } from 'react-hot-toast';
+
+export type UserLoginResult =
+  | { status: 'authenticated' }
+  | { status: 'requiresTwoFactor'; challengeId: string }
+  | { status: 'failed'; message?: string };
 
 interface UserContextType {
   user: UserProfile | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   mustChangePassword: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<UserLoginResult>;
+  verifyLogin2fa: (challengeId: string, code: string) => Promise<boolean>;
+  resendLogin2fa: (challengeId: string) => Promise<string | null>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
   updatePasswordChanged: () => Promise<void>;
@@ -30,6 +37,18 @@ interface UserProviderProps {
   children: ReactNode;
 }
 
+const toUserProfile = (loginUser: UserLoginUser): UserProfile => ({
+  _id: loginUser.id,
+  id: loginUser.id,
+  firstName: loginUser.firstName,
+  lastName: loginUser.lastName,
+  email: loginUser.email,
+  role: loginUser.role,
+  domainName: loginUser.domainName,
+  accountStatus: 'approved',
+  mustChangePassword: loginUser.mustChangePassword,
+});
+
 export const UserProvider = ({ children }: UserProviderProps) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,33 +58,66 @@ export const UserProvider = ({ children }: UserProviderProps) => {
   const isAuthenticated = user !== null;
   const mustChangePassword = user?.mustChangePassword || false;
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<UserLoginResult> => {
     try {
       const response = await userService.login({ email, password });
-      if (response.success && response.data) {
-        // Convert the login response user data to UserProfile format
-        const userData: UserProfile = {
-          _id: response.data.user.id,
-          id: response.data.user.id,
-          firstName: response.data.user.firstName,
-          lastName: response.data.user.lastName,
-          email: response.data.user.email,
-          role: response.data.user.role,
-          domainName: response.data.user.domainName,
-          accountStatus: 'approved', // Since they can login, they're approved
-          mustChangePassword: response.data.user.mustChangePassword,
+      const data = response?.data;
+
+      // Prefer challengeId as the 2FA signal so the OTP step shows even if flags differ
+      if (data?.challengeId && (data.requiresTwoFactor || !data.user)) {
+        return {
+          status: 'requiresTwoFactor',
+          challengeId: String(data.challengeId),
         };
-        setUser(userData);
-        toast.success('Connexion réussie');
-        return true;
-      } else {
-        toast.error(response.message || 'Erreur de connexion');
-        return false;
       }
+
+      if (response.success && data?.user) {
+        setUser(toUserProfile(data.user));
+        toast.success('Connexion réussie');
+        return { status: 'authenticated' };
+      }
+
+      const message = response.message || 'Erreur de connexion';
+      toast.error(message);
+      return { status: 'failed', message };
     } catch (error: any) {
       console.error('Login error:', error);
-      toast.error(error.response?.data?.message || 'Erreur de connexion');
+      const message = error.message || error.response?.data?.message || 'Erreur de connexion';
+      toast.error(message);
+      return { status: 'failed', message };
+    }
+  };
+
+  const verifyLogin2fa = async (challengeId: string, code: string): Promise<boolean> => {
+    try {
+      const response = await userService.verifyLogin2fa({ challengeId, code });
+      if (response.success && response.data?.user) {
+        setUser(toUserProfile(response.data.user));
+        toast.success('Connexion réussie');
+        return true;
+      }
+      toast.error(response.message || 'Code invalide');
       return false;
+    } catch (error: any) {
+      console.error('Verify 2FA error:', error);
+      toast.error(error.message || 'Code invalide');
+      return false;
+    }
+  };
+
+  const resendLogin2fa = async (challengeId: string): Promise<string | null> => {
+    try {
+      const response = await userService.resendLogin2fa({ challengeId });
+      if (response.success && response.data?.challengeId) {
+        toast.success('Nouveau code envoyé');
+        return response.data.challengeId;
+      }
+      toast.error(response.message || 'Impossible de renvoyer le code');
+      return null;
+    } catch (error: any) {
+      console.error('Resend 2FA error:', error);
+      toast.error(error.message || 'Impossible de renvoyer le code');
+      return null;
     }
   };
 
@@ -100,7 +152,6 @@ export const UserProvider = ({ children }: UserProviderProps) => {
   };
 
   const updatePasswordChanged = async () => {
-    // Refresh user profile to get updated mustChangePassword status
     await checkAuth();
   };
 
@@ -108,15 +159,12 @@ export const UserProvider = ({ children }: UserProviderProps) => {
     checkAuth();
   }, []);
 
-  // Handle redirects based on authentication state
   useEffect(() => {
     if (!isLoading) {
-      // If user is logged in and tries to access login page, redirect to dashboard
       if (isAuthenticated && pathname === '/login') {
         router.push('/dashboard');
       }
-      
-      // If user is not logged in and tries to access protected routes, redirect to login
+
       if (!isAuthenticated && pathname.startsWith('/dashboard')) {
         router.push('/login');
       }
@@ -129,6 +177,8 @@ export const UserProvider = ({ children }: UserProviderProps) => {
     isAuthenticated,
     mustChangePassword,
     login,
+    verifyLogin2fa,
+    resendLogin2fa,
     logout,
     checkAuth,
     updatePasswordChanged,
@@ -136,26 +186,6 @@ export const UserProvider = ({ children }: UserProviderProps) => {
 
   return (
     <UserContext.Provider value={value}>
-      {/* <Toaster 
-        position="bottom-right"
-        toastOptions={{
-          duration: 4000,
-          style: {
-            background: '#363636',
-            color: '#fff',
-          },
-          success: {
-            style: {
-              background: '#3A7B59',
-            },
-          },
-          error: {
-            style: {
-              background: '#ef4444',
-            },
-          },
-        }}
-      /> */}
       {children}
     </UserContext.Provider>
   );

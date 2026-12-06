@@ -83,8 +83,19 @@ export interface AdminLoginResponse {
   success: boolean;
   message: string;
   data: {
-    user: AdminUser;
+    requiresTwoFactor?: boolean;
+    challengeId?: string;
+    user?: AdminUser;
   };
+}
+
+export interface VerifyAdminLogin2faRequest {
+  challengeId: string;
+  code: string;
+}
+
+export interface ResendAdminLogin2faRequest {
+  challengeId: string;
 }
 
 export interface ApiError {
@@ -147,6 +158,30 @@ class AdminService {
   async login(credentials: AdminLoginRequest): Promise<AdminLoginResponse> {
     try {
       const response = await apiClient.post<AdminLoginResponse>('/users/admin/login', credentials);
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        throw error.response.data as ApiError;
+      }
+      throw new Error('Network error occurred');
+    }
+  }
+
+  async verifyLogin2fa(payload: VerifyAdminLogin2faRequest): Promise<AdminLoginResponse> {
+    try {
+      const response = await apiClient.post<AdminLoginResponse>('/users/admin/login/verify-2fa', payload);
+      return response.data;
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response) {
+        throw error.response.data as ApiError;
+      }
+      throw new Error('Network error occurred');
+    }
+  }
+
+  async resendLogin2fa(payload: ResendAdminLogin2faRequest): Promise<AdminLoginResponse> {
+    try {
+      const response = await apiClient.post<AdminLoginResponse>('/users/admin/login/resend-2fa', payload);
       return response.data;
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
