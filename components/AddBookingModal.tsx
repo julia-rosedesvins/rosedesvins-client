@@ -22,6 +22,7 @@ import {
   eventCalendarDateUtc,
   pickerDateLocal,
   isHardBusyEventType,
+  isBlockingBusySlot,
   isAllDayBusy,
   isSameSlotStart,
 } from "@/lib/booking-overlap";
@@ -111,8 +112,9 @@ export const AddBookingModal = ({ isOpen, onClose, onBookingCreated }: AddBookin
     
     const dateString = pickerDateLocal(date);
     
-    // Filter events for the same date
+    // Filter events for the same date (skip non-blocking bookings)
     const dayEvents = events.filter(event => {
+      if (!isBlockingBusySlot(event)) return false;
       return eventCalendarDateUtc(event.eventDate) === dateString && event.eventStatus !== 'cancelled';
     });
 

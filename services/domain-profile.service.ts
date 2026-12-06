@@ -17,6 +17,7 @@ export interface Service {
   bookingRestrictionActive: boolean;
   bookingRestrictionTime: string;
   multipleBookings: boolean;
+  bloqueCreneau?: boolean;
   hasCustomAvailability: boolean;
   dateAvailability: any[];
 }

@@ -18,6 +18,7 @@ import {
   eventCalendarDateUtc,
   parseTimeToMinutes,
   isHardBusyEventType,
+  isBlockingBusySlot,
   isAllDayBusy,
   eventEndMinutes,
   intervalsOverlap,
@@ -95,6 +96,7 @@ function BookingContent({ id, serviceId }: { id: string, serviceId: string }) {
       const slotStartMinutes = parseTimeToMinutes(selectedTime);
       const slotEndMinutes = slotStartMinutes + serviceDuration;
       const overlapping = bookedSlots.filter(slot => {
+        if (!isBlockingBusySlot(slot)) return false;
         if (!isSameCalendarDay(slot.eventDate, selectedDate)) return false;
         if (isHardBusyEventType(slot.eventType)) return false;
         if (slot.serviceId && slot.serviceId !== serviceId) return false;
@@ -199,6 +201,7 @@ function BookingContent({ id, serviceId }: { id: string, serviceId: string }) {
       const slotStartMinutes = parseTimeToMinutes(selectedTime);
       const slotEndMinutes = slotStartMinutes + serviceDuration;
       const overlappingForBusy = bookedSlots.filter(slot => {
+        if (!isBlockingBusySlot(slot)) return false;
         if (!isSameCalendarDay(slot.eventDate, selectedDate)) return false;
         if (isHardBusyEventType(slot.eventType) && isAllDayBusy(slot)) return true;
         const eventStartMinutes = parseTimeToMinutes(slot.eventTime);
@@ -217,6 +220,7 @@ function BookingContent({ id, serviceId }: { id: string, serviceId: string }) {
       const slotEndMinutes = slotStartMinutes + serviceDuration;
       
       const overlappingBookings = bookedSlots.filter(slot => {
+        if (!isBlockingBusySlot(slot)) return false;
         if (!isSameCalendarDay(slot.eventDate, selectedDate)) return false;
         if (isHardBusyEventType(slot.eventType)) return false;
         const eventStartMinutes = parseTimeToMinutes(slot.eventTime);
@@ -742,6 +746,7 @@ function BookingContent({ id, serviceId }: { id: string, serviceId: string }) {
     const slotEndMinutes = slotStartMinutes + serviceDuration;
 
     const overlapping = bookedSlots.filter(slot => {
+      if (!isBlockingBusySlot(slot)) return false;
       if (!isSameCalendarDay(slot.eventDate, date)) return false;
       if (isHardBusyEventType(slot.eventType)) return false;
       if (slot.serviceId && slot.serviceId !== serviceId) return false;
@@ -793,8 +798,9 @@ function BookingContent({ id, serviceId }: { id: string, serviceId: string }) {
     const slotStartMinutes = parseTimeToMinutes(time);
     const slotEndMinutes = slotStartMinutes + serviceDuration;
     
-    // Find all overlapping bookings for this date/time
+    // Find overlapping busy events (ignore non-blocking bookings)
     const overlappingBookings = bookedSlots.filter(slot => {
+      if (!isBlockingBusySlot(slot)) return false;
       if (!isSameCalendarDay(slot.eventDate, date)) return false;
       
       const eventStartMinutes = parseTimeToMinutes(slot.eventTime);

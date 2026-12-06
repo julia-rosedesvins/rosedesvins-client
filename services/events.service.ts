@@ -45,6 +45,7 @@ export interface EventData {
   externalEventId?: string;
   eventStatus: 'active' | 'cancelled' | 'completed' | 'rescheduled';
   isAllDay: boolean;
+  blocksSlot?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -75,6 +76,7 @@ export interface PublicScheduleData {
   totalParticipants?: number; // Total participants for booking events
   serviceId?: string; // Service ID for booking events - used to check if multiple bookings are for same service
   selectedLanguage?: string; // Language of the booking - used to enforce same-language constraint for multi-bookings
+  blocksSlot?: boolean; // false = booking does not occupy slots (bloque créneau off)
 }
 
 export interface GetPublicScheduleResponse {

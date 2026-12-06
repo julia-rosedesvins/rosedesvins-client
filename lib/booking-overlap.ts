@@ -22,6 +22,15 @@ export function isHardBusyEventType(eventType?: string): boolean {
   return eventType === 'external' || eventType === 'personal' || eventType === 'blocked';
 }
 
+/** Booking events with blocksSlot=false do not occupy availability (bloque créneau off). */
+export function isBlockingBusySlot(slot: {
+  eventType?: string;
+  blocksSlot?: boolean;
+}): boolean {
+  if (slot.blocksSlot === false) return false;
+  return true;
+}
+
 export function isAllDayBusy(slot: {
   isAllDay?: boolean;
   eventTime?: string;

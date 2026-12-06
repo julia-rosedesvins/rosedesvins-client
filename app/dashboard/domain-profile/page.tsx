@@ -73,6 +73,7 @@ interface EnhancedDomainService extends DomainService {
         bookingRestrictionActive: boolean;
         bookingRestrictionTime: string;
         multipleBookings: boolean;
+        bloqueCreneau: boolean;
         hasCustomAvailability: boolean;
         stripeEnabled: boolean;
         depositEnabled: boolean;
@@ -164,10 +165,12 @@ export default function UserDomainProfile() {
                     hasChanges: false,
                     depositEnabled: (service as any).depositEnabled ?? false,
                     depositPercent: (service as any).depositPercent ?? null,
+                    bloqueCreneau: (service as any).bloqueCreneau !== false,
                     originalBookingSettings: {
                         bookingRestrictionActive: true,
                         bookingRestrictionTime: (service as any).bookingRestrictionTime ?? "last_minute",
                         multipleBookings: (service as any).multipleBookings ?? false,
+                        bloqueCreneau: (service as any).bloqueCreneau !== false,
                         hasCustomAvailability: computedHasCustom,
                         stripeEnabled: (service as any).stripeEnabled ?? true,
                         depositEnabled: (service as any).depositEnabled ?? false,
@@ -184,10 +187,12 @@ export default function UserDomainProfile() {
                     hasChanges: false,
                     depositEnabled: false,
                     depositPercent: null,
+                    bloqueCreneau: true,
                     originalBookingSettings: {
                         bookingRestrictionActive: true,
                         bookingRestrictionTime: "last_minute",
                         multipleBookings: false,
+                        bloqueCreneau: true,
                         hasCustomAvailability: false,
                         stripeEnabled: true,
                         depositEnabled: false,
@@ -445,6 +450,7 @@ export default function UserDomainProfile() {
                         bookingRestrictionActive: true,
                         bookingRestrictionTime: service.bookingRestrictionTime ?? "last_minute",
                         multipleBookings: service.multipleBookings ?? false,
+                        bloqueCreneau: service.bloqueCreneau !== false,
                         hasCustomAvailability: service.hasCustomAvailability ?? false,
                         stripeEnabled: service.stripeEnabled ?? true,
                         depositEnabled: service.depositEnabled ?? false,
@@ -466,6 +472,7 @@ export default function UserDomainProfile() {
                         updatedService.bookingRestrictionActive !== originalSettings.bookingRestrictionActive ||
                         updatedService.bookingRestrictionTime !== originalSettings.bookingRestrictionTime ||
                         updatedService.multipleBookings !== originalSettings.multipleBookings ||
+                        (updatedService.bloqueCreneau !== false) !== (originalSettings.bloqueCreneau !== false) ||
                         updatedService.hasCustomAvailability !== originalSettings.hasCustomAvailability ||
                         (updatedService.stripeEnabled ?? true) !== (originalSettings.stripeEnabled ?? true) ||
                         (updatedService.depositEnabled ?? false) !== (originalSettings.depositEnabled ?? false) ||
@@ -565,6 +572,7 @@ export default function UserDomainProfile() {
                 bookingRestrictionActive: true,
                 bookingRestrictionTime: service.bookingRestrictionTime ?? "last_minute",
                 multipleBookings: service.multipleBookings ?? false,
+                bloqueCreneau: service.bloqueCreneau !== false,
                 hasCustomAvailability: service.hasCustomAvailability ?? false,
                 stripeEnabled: service.stripeEnabled ?? true,
                 depositEnabled,
@@ -597,6 +605,7 @@ export default function UserDomainProfile() {
                                 bookingRestrictionActive: true,
                                 bookingRestrictionTime: s.bookingRestrictionTime ?? "last_minute",
                                 multipleBookings: s.multipleBookings ?? false,
+                                bloqueCreneau: s.bloqueCreneau !== false,
                                 hasCustomAvailability: s.hasCustomAvailability ?? false,
                                 stripeEnabled: s.stripeEnabled ?? true,
                                 depositEnabled: bookingSettings.depositEnabled,
@@ -654,6 +663,7 @@ export default function UserDomainProfile() {
             periodActive: service.hasCustomAvailability || selectedDates.length > 0,
             hasCustomAvailability: service.hasCustomAvailability || false,
             multipleBookings: service.multipleBookings || false,
+            bloqueCreneau: service.bloqueCreneau !== false,
             bookingRestrictionActive: true,
             bookingRestrictionTime: service.bookingRestrictionTime || "last_minute",
             stripeEnabled: service.stripeEnabled ?? true,
@@ -877,6 +887,13 @@ export default function UserDomainProfile() {
         const service = services.find(s => s._id === prestationId);
         if (service) {
             updateServiceBookingSettings(prestationId, 'multipleBookings', !service.multipleBookings);
+        }
+    };
+
+    const handleToggleBloqueCreneau = (prestationId: string) => {
+        const service = services.find(s => s._id === prestationId);
+        if (service) {
+            updateServiceBookingSettings(prestationId, 'bloqueCreneau', !(service.bloqueCreneau !== false));
         }
     };
 
@@ -1492,6 +1509,18 @@ export default function UserDomainProfile() {
                                                                 </div>
                                                             </div>
 
+                                                            {/* Bloqué créneau */}
+                                                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                                                <span className="text-sm font-medium text-gray-700">Bloqué créneau</span>
+                                                                <div className="flex items-center space-x-2">
+                                                                    <Switch
+                                                                        checked={prestation.bloqueCreneau !== false}
+                                                                        onCheckedChange={() => handleToggleBloqueCreneau(prestation.id)}
+                                                                    />
+                                                                    <span className="text-sm text-gray-600">Activer</span>
+                                                                </div>
+                                                            </div>
+
                                                             {/* Stripe Payment Toggle (per-service) — only shown when Stripe is globally connected */}
                                                             {isStripeConnected && (
                                                                 <div className="space-y-3">
@@ -1520,6 +1549,7 @@ export default function UserDomainProfile() {
                                                                                                     bookingRestrictionActive: true,
                                                                                                     bookingRestrictionTime: service.bookingRestrictionTime ?? 'last_minute',
                                                                                                     multipleBookings: service.multipleBookings ?? false,
+                                                                                                    bloqueCreneau: service.bloqueCreneau !== false,
                                                                                                     hasCustomAvailability: service.hasCustomAvailability ?? false,
                                                                                                     stripeEnabled: service.stripeEnabled ?? true,
                                                                                                     depositEnabled: service.depositEnabled ?? false,
@@ -1541,6 +1571,7 @@ export default function UserDomainProfile() {
                                                                                                     (updated.stripeEnabled ?? true) !== (originalSettings.stripeEnabled ?? true) ||
                                                                                                     updated.bookingRestrictionTime !== originalSettings.bookingRestrictionTime ||
                                                                                                     updated.multipleBookings !== originalSettings.multipleBookings ||
+                                                                                                    (updated.bloqueCreneau !== false) !== (originalSettings.bloqueCreneau !== false) ||
                                                                                                     updated.hasCustomAvailability !== originalSettings.hasCustomAvailability ||
                                                                                                     JSON.stringify(updated.dateAvailability || {}) !== JSON.stringify(originalSettings.dateAvailability || {});
                                                                                                 return updated;

@@ -169,6 +169,7 @@ export interface DomainService {
   bookingRestrictionActive?: boolean;
   bookingRestrictionTime?: string;
   multipleBookings?: boolean;
+  bloqueCreneau?: boolean;
   hasCustomAvailability?: boolean;
   dateAvailability?: Array<{
     date: Date;
@@ -711,6 +712,7 @@ class UserService {
       bookingRestrictionActive?: boolean;
       bookingRestrictionTime?: string;
       multipleBookings?: boolean;
+      bloqueCreneau?: boolean;
       hasCustomAvailability?: boolean;
       stripeEnabled?: boolean;
       depositEnabled?: boolean;
