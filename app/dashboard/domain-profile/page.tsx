@@ -64,6 +64,8 @@ interface EnhancedDomainService extends DomainService {
     active?: boolean;
     periodActive?: boolean;
     stripeEnabled?: boolean;
+    depositEnabled?: boolean;
+    depositPercent?: number | null;
     selectedDates?: Date[];
     hasChanges?: boolean;
     originalBookingSettings?: {
@@ -72,6 +74,8 @@ interface EnhancedDomainService extends DomainService {
         multipleBookings: boolean;
         hasCustomAvailability: boolean;
         stripeEnabled: boolean;
+        depositEnabled: boolean;
+        depositPercent: number | null;
         dateAvailability: any[];
     };
 }
@@ -157,12 +161,16 @@ export default function UserDomainProfile() {
                     selectedDates,
                     hasCustomAvailability: computedHasCustom,
                     hasChanges: false,
+                    depositEnabled: (service as any).depositEnabled ?? false,
+                    depositPercent: (service as any).depositPercent ?? null,
                     originalBookingSettings: {
                         bookingRestrictionActive: true,
                         bookingRestrictionTime: (service as any).bookingRestrictionTime ?? "last_minute",
                         multipleBookings: (service as any).multipleBookings ?? false,
                         hasCustomAvailability: computedHasCustom,
                         stripeEnabled: (service as any).stripeEnabled ?? true,
+                        depositEnabled: (service as any).depositEnabled ?? false,
+                        depositPercent: (service as any).depositPercent ?? null,
                         dateAvailability: (service as any).dateAvailability ?? []
                     }
                 } as EnhancedDomainService;
@@ -173,12 +181,16 @@ export default function UserDomainProfile() {
                     selectedDates: [],
                     hasCustomAvailability: false,
                     hasChanges: false,
+                    depositEnabled: false,
+                    depositPercent: null,
                     originalBookingSettings: {
                         bookingRestrictionActive: true,
                         bookingRestrictionTime: "last_minute",
                         multipleBookings: false,
                         hasCustomAvailability: false,
                         stripeEnabled: true,
+                        depositEnabled: false,
+                        depositPercent: null,
                         dateAvailability: []
                     }
                 } as EnhancedDomainService;
@@ -260,10 +272,10 @@ export default function UserDomainProfile() {
             const servicesResponse = await userService.getServices();
             setServices(hydrateServices(servicesResponse?.data));
 
-            // Check if Stripe is connected and charges enabled
+            // Show Stripe/acompte settings when a Stripe account is linked (even if verification pending)
             try {
                 const stripeStatus = await paymentMethodsService.getStripeStatus();
-                setIsStripeConnected(!!(stripeStatus?.data?.chargesEnabled));
+                setIsStripeConnected(!!(stripeStatus?.data?.stripeAccountId));
             } catch {
                 setIsStripeConnected(false);
             }
@@ -427,6 +439,8 @@ export default function UserDomainProfile() {
                         multipleBookings: service.multipleBookings ?? false,
                         hasCustomAvailability: service.hasCustomAvailability ?? false,
                         stripeEnabled: service.stripeEnabled ?? true,
+                        depositEnabled: service.depositEnabled ?? false,
+                        depositPercent: service.depositPercent ?? null,
                         dateAvailability: service.dateAvailability ?? []
                     };
 
@@ -446,6 +460,8 @@ export default function UserDomainProfile() {
                         updatedService.multipleBookings !== originalSettings.multipleBookings ||
                         updatedService.hasCustomAvailability !== originalSettings.hasCustomAvailability ||
                         (updatedService.stripeEnabled ?? true) !== (originalSettings.stripeEnabled ?? true) ||
+                        (updatedService.depositEnabled ?? false) !== (originalSettings.depositEnabled ?? false) ||
+                        (updatedService.depositPercent ?? null) !== (originalSettings.depositPercent ?? null) ||
                         JSON.stringify(currentDateAvailability) !== JSON.stringify(originalDateAvailability)
                     );
 
@@ -532,12 +548,19 @@ export default function UserDomainProfile() {
                 console.log('Built dateAvailability:', dateAvailability.map(d => d.date));
             }
 
+            const depositEnabled = service.depositEnabled ?? false;
+            const depositPercent = depositEnabled
+                ? Math.min(100, Math.max(10, Number(service.depositPercent) || 20))
+                : null;
+
             const bookingSettings = {
                 bookingRestrictionActive: true,
                 bookingRestrictionTime: service.bookingRestrictionTime ?? "last_minute",
                 multipleBookings: service.multipleBookings ?? false,
                 hasCustomAvailability: service.hasCustomAvailability ?? false,
                 stripeEnabled: service.stripeEnabled ?? true,
+                depositEnabled,
+                depositPercent,
                 dateAvailability
             };
 
@@ -560,12 +583,16 @@ export default function UserDomainProfile() {
                             ...s,
                             hasChanges: false,
                             dateAvailability: bookingSettings.dateAvailability,
+                            depositEnabled: bookingSettings.depositEnabled,
+                            depositPercent: bookingSettings.depositPercent,
                             originalBookingSettings: {
                                 bookingRestrictionActive: true,
                                 bookingRestrictionTime: s.bookingRestrictionTime ?? "last_minute",
                                 multipleBookings: s.multipleBookings ?? false,
                                 hasCustomAvailability: s.hasCustomAvailability ?? false,
                                 stripeEnabled: s.stripeEnabled ?? true,
+                                depositEnabled: bookingSettings.depositEnabled,
+                                depositPercent: bookingSettings.depositPercent,
                                 dateAvailability: bookingSettings.dateAvailability
                             }
                         };
@@ -622,6 +649,8 @@ export default function UserDomainProfile() {
             bookingRestrictionActive: true,
             bookingRestrictionTime: service.bookingRestrictionTime || "last_minute",
             stripeEnabled: service.stripeEnabled ?? true,
+            depositEnabled: service.depositEnabled ?? false,
+            depositPercent: service.depositPercent ?? null,
             selectedDates: selectedDates
         };
     });
@@ -1457,15 +1486,92 @@ export default function UserDomainProfile() {
 
                                                             {/* Stripe Payment Toggle (per-service) — only shown when Stripe is globally connected */}
                                                             {isStripeConnected && (
-                                                                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                                                                    <span className="text-sm font-medium text-gray-700">Paiement en ligne (Stripe)</span>
-                                                                    <div className="flex items-center space-x-2">
-                                                                        <Switch
-                                                                            checked={prestation.stripeEnabled ?? true}
-                                                                            onCheckedChange={() => handleToggleServiceStripe(prestation.id)}
-                                                                        />
-                                                                        <span className="text-sm text-gray-600">Activer</span>
+                                                                <div className="space-y-3">
+                                                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                                                        <span className="text-sm font-medium text-gray-700">Paiement en ligne (Stripe)</span>
+                                                                        <div className="flex items-center space-x-2">
+                                                                            <Switch
+                                                                                checked={prestation.stripeEnabled ?? true}
+                                                                                onCheckedChange={() => handleToggleServiceStripe(prestation.id)}
+                                                                            />
+                                                                            <span className="text-sm text-gray-600">Activer</span>
+                                                                        </div>
                                                                     </div>
+                                                                    {(prestation.stripeEnabled ?? true) && (
+                                                                        <div className="space-y-2 pl-0 sm:pl-1">
+                                                                            <div className="flex items-center space-x-2">
+                                                                                <Checkbox
+                                                                                    id={`deposit-${prestation.id}`}
+                                                                                    checked={!!prestation.depositEnabled}
+                                                                                    onCheckedChange={(checked) => {
+                                                                                        const enabled = checked === true;
+                                                                                        setServices((prev) =>
+                                                                                            prev.map((service) => {
+                                                                                                if (service._id !== prestation.id) return service;
+                                                                                                const originalSettings = service.originalBookingSettings || {
+                                                                                                    bookingRestrictionActive: true,
+                                                                                                    bookingRestrictionTime: service.bookingRestrictionTime ?? 'last_minute',
+                                                                                                    multipleBookings: service.multipleBookings ?? false,
+                                                                                                    hasCustomAvailability: service.hasCustomAvailability ?? false,
+                                                                                                    stripeEnabled: service.stripeEnabled ?? true,
+                                                                                                    depositEnabled: service.depositEnabled ?? false,
+                                                                                                    depositPercent: service.depositPercent ?? null,
+                                                                                                    dateAvailability: service.dateAvailability ?? [],
+                                                                                                };
+                                                                                                const depositPercent = enabled
+                                                                                                    ? (service.depositPercent ?? 20)
+                                                                                                    : service.depositPercent ?? null;
+                                                                                                const updated = {
+                                                                                                    ...service,
+                                                                                                    depositEnabled: enabled,
+                                                                                                    depositPercent,
+                                                                                                    originalBookingSettings: originalSettings,
+                                                                                                };
+                                                                                                updated.hasChanges =
+                                                                                                    (updated.depositEnabled ?? false) !== (originalSettings.depositEnabled ?? false) ||
+                                                                                                    (updated.depositPercent ?? null) !== (originalSettings.depositPercent ?? null) ||
+                                                                                                    (updated.stripeEnabled ?? true) !== (originalSettings.stripeEnabled ?? true) ||
+                                                                                                    updated.bookingRestrictionTime !== originalSettings.bookingRestrictionTime ||
+                                                                                                    updated.multipleBookings !== originalSettings.multipleBookings ||
+                                                                                                    updated.hasCustomAvailability !== originalSettings.hasCustomAvailability ||
+                                                                                                    JSON.stringify(updated.dateAvailability || {}) !== JSON.stringify(originalSettings.dateAvailability || {});
+                                                                                                return updated;
+                                                                                            }),
+                                                                                        );
+                                                                                    }}
+                                                                                />
+                                                                                <Label
+                                                                                    htmlFor={`deposit-${prestation.id}`}
+                                                                                    className="text-sm font-medium text-gray-700 cursor-pointer"
+                                                                                >
+                                                                                    Préciser un acompte
+                                                                                </Label>
+                                                                            </div>
+                                                                            {prestation.depositEnabled && (
+                                                                                <div className="flex items-center gap-2 max-w-xs">
+                                                                                    <Input
+                                                                                        type="number"
+                                                                                        min={10}
+                                                                                        max={100}
+                                                                                        value={prestation.depositPercent ?? 20}
+                                                                                        onChange={(e) => {
+                                                                                            const raw = parseInt(e.target.value, 10);
+                                                                                            const pct = Number.isNaN(raw)
+                                                                                                ? 20
+                                                                                                : Math.min(100, Math.max(10, raw));
+                                                                                            updateServiceBookingSettings(
+                                                                                                prestation.id,
+                                                                                                'depositPercent',
+                                                                                                pct,
+                                                                                            );
+                                                                                        }}
+                                                                                        className="w-24 h-9"
+                                                                                    />
+                                                                                    <span className="text-sm text-gray-600">% du total (10–100)</span>
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
                                                                 </div>
                                                             )}
                                                             

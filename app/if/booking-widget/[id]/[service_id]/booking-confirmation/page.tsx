@@ -29,6 +29,7 @@ import {
 import { WidgetProvider, useWidget } from "@/contexts/WidgetContext";
 import { bookingService } from "@/services/booking.service";
 import { createPaymentIntent, confirmPaymentOnServer } from "@/services/stripe-checkout.service";
+import { computeDepositAmounts } from "@/lib/deposit";
 import { useIsTranslatedToEnglish } from "@/app/if/google-translate/AutoGoogleTranslate";
 import { useTranslatedText } from "@/app/if/google-translate/useTranslatedText";
 // bookingService.cancelBookingAsGuest is used to roll back on card failure
@@ -261,6 +262,11 @@ function BookingConfirmationContent({ id, serviceId }: { id: string; serviceId: 
 
   const pricePerPerson = widgetData?.service?.pricePerPerson ?? 0;
   const totalPrice = (bookingData?.adults ?? 0) * pricePerPerson;
+  const { useDeposit, onlineAmount, onSiteAmount } = computeDepositAmounts(
+    totalPrice,
+    widgetData?.service?.depositEnabled,
+    widgetData?.service?.depositPercent,
+  );
   const cancellationPolicy: string = widgetData?.paymentMethods?.cancellationPolicy ?? '';
 
   const stripePromise = useMemo(() => {
@@ -332,7 +338,7 @@ function BookingConfirmationContent({ id, serviceId }: { id: string; serviceId: 
     const pi = await createPaymentIntent({
       bookingId,
       vendorUserId: id,
-      amountEur: totalPrice,
+      amountEur: onlineAmount,
       customerEmail: email || undefined,
       serviceName: widgetData?.service?.name || "Réservation",
       participantsAdults: bookingData.adults,
@@ -531,7 +537,7 @@ function BookingConfirmationContent({ id, serviceId }: { id: string; serviceId: 
                   <Elements stripe={stripePromise}>
                     <StripeCardForm
                       colorCode={colorCode}
-                      totalPrice={totalPrice}
+                      totalPrice={onlineAmount}
                       isProcessing={isSubmitting}
                       setIsProcessing={setIsSubmitting}
                       onSuccess={navigateToSuccess}
@@ -573,10 +579,27 @@ function BookingConfirmationContent({ id, serviceId }: { id: string; serviceId: 
                   <span>{getLanguageInFrench(bookingData?.language || "Français")}</span>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <Euro className="w-5 h-5" style={{ color: colorCode }} />
-                  <span>{totalPrice} €</span>
-                </div>
+                {useDeposit ? (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <Euro className="w-5 h-5" style={{ color: colorCode }} />
+                      <span>
+                        {isEnglish ? "Deposit online" : "Acompte en ligne"} : {onlineAmount} €
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Euro className="w-5 h-5" style={{ color: colorCode }} />
+                      <span>
+                        {isEnglish ? "To pay on-site" : "À régler sur place"} : {onSiteAmount} €
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <Euro className="w-5 h-5" style={{ color: colorCode }} />
+                    <span>{totalPrice} €</span>
+                  </div>
+                )}
 
                 <div className="flex items-center gap-3">
                   <CreditCard className="w-5 h-5" style={{ color: colorCode }} />

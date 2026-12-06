@@ -41,6 +41,8 @@ export interface WidgetServiceData {
   numberOfWinesTasted: number;
   languagesOffered: string[];
   isActive: boolean;
+  depositEnabled?: boolean;
+  depositPercent?: number | null;
 }
 
 export interface SpecialDateOverride {

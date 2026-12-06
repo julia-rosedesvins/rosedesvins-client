@@ -25,6 +25,7 @@ import {
 import { WidgetProvider, useWidget } from "@/contexts/WidgetContext";
 import { bookingService } from "@/services/booking.service";
 import { createPaymentIntent } from "@/services/stripe-checkout.service";
+import { computeDepositAmounts } from "@/lib/deposit";
 import { useIsTranslatedToEnglish } from "@/app/if/google-translate/AutoGoogleTranslate";
 import { useTranslatedText } from "@/app/if/google-translate/useTranslatedText";
 
@@ -250,6 +251,11 @@ function CheckoutContent({ id, serviceId }: { id: string; serviceId: string }) {
 
   const pricePerPerson = widgetData?.service?.pricePerPerson ?? 0;
   const totalPrice = (bookingData?.adults ?? 0) * pricePerPerson;
+  const { useDeposit, onlineAmount, onSiteAmount } = computeDepositAmounts(
+    totalPrice,
+    widgetData?.service?.depositEnabled,
+    widgetData?.service?.depositPercent,
+  );
 
   // Load Stripe scoped to the vendor's connected account
   const stripePromise = useMemo(() => {
@@ -348,7 +354,7 @@ function CheckoutContent({ id, serviceId }: { id: string; serviceId: string }) {
     const pi = await createPaymentIntent({
       bookingId,
       vendorUserId: id,
-      amountEur: totalPrice,
+      amountEur: onlineAmount,
       customerEmail: bookingData.email || undefined,
       serviceName: widgetData?.service?.name || "Réservation",
       participantsAdults: bookingData.adults,
@@ -534,7 +540,7 @@ function CheckoutContent({ id, serviceId }: { id: string; serviceId: string }) {
                             <Elements stripe={stripePromise}>
                               <StripeCardForm
                                 colorCode={colorCode}
-                                totalPrice={totalPrice}
+                                totalPrice={onlineAmount}
                                 isProcessing={isProcessing}
                                 setIsProcessing={setIsProcessing}
                                 onSuccess={handleStripeSuccess}
@@ -599,13 +605,32 @@ function CheckoutContent({ id, serviceId }: { id: string; serviceId: string }) {
 
                 <hr />
 
-                <div className="flex items-center justify-between font-semibold">
-                  <div className="flex items-center gap-3">
-                    <Euro className="w-5 h-5" style={{ color: colorCode }} />
-                    <span>Total à payer</span>
+                {useDeposit ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between font-semibold">
+                      <div className="flex items-center gap-3">
+                        <Euro className="w-5 h-5" style={{ color: colorCode }} />
+                        <span>{isEnglish ? "Deposit to pay online" : "Acompte à payer en ligne"}</span>
+                      </div>
+                      <span className="text-lg">{onlineAmount} €</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm text-gray-600">
+                      <div className="flex items-center gap-3">
+                        <Euro className="w-5 h-5 opacity-0" />
+                        <span>{isEnglish ? "To pay on-site" : "À régler sur place"}</span>
+                      </div>
+                      <span>{onSiteAmount} €</span>
+                    </div>
                   </div>
-                  <span className="text-lg">{totalPrice} €</span>
-                </div>
+                ) : (
+                  <div className="flex items-center justify-between font-semibold">
+                    <div className="flex items-center gap-3">
+                      <Euro className="w-5 h-5" style={{ color: colorCode }} />
+                      <span>Total à payer</span>
+                    </div>
+                    <span className="text-lg">{totalPrice} €</span>
+                  </div>
+                )}
               </Card>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { WidgetProvider, useWidget } from "@/contexts/WidgetContext";
+import { computeDepositAmounts } from "@/lib/deposit";
 import { useIsTranslatedToEnglish } from "@/app/if/google-translate/AutoGoogleTranslate";
 import { useTranslatedText } from "@/app/if/google-translate/useTranslatedText";
 
@@ -52,6 +53,11 @@ function ConfirmationSuccessContent({ id, serviceId }: { id: string, serviceId: 
   // Calculate total price based on actual service price
   const pricePerPerson = widgetData?.service?.pricePerPerson ?? 0;
   const totalPrice = (bookingData?.adults ?? 2) * pricePerPerson;
+  const { useDeposit, onlineAmount, onSiteAmount } = computeDepositAmounts(
+    totalPrice,
+    widgetData?.service?.depositEnabled,
+    widgetData?.service?.depositPercent,
+  );
 
   const formatParticipants = () => {
     const adults = bookingData?.adults ?? 2;
@@ -207,10 +213,27 @@ function ConfirmationSuccessContent({ id, serviceId }: { id: string, serviceId: 
                 <span>{getLanguageInFrench(bookingData?.language || "Français")}</span>
               </div>
 
-              <div className="flex items-center gap-3">
-                <Euro className="w-5 h-5" style={{ color: colorCode }} />
-                <span>{totalPrice} €</span>
-              </div>
+              {useDeposit ? (
+                <>
+                  <div className="flex items-center gap-3">
+                    <Euro className="w-5 h-5" style={{ color: colorCode }} />
+                    <span>
+                      {isEnglish ? "Deposit online" : "Acompte en ligne"} : {onlineAmount} €
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Euro className="w-5 h-5" style={{ color: colorCode }} />
+                    <span>
+                      {isEnglish ? "To pay on-site" : "À régler sur place"} : {onSiteAmount} €
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <Euro className="w-5 h-5" style={{ color: colorCode }} />
+                  <span>{totalPrice} €</span>
+                </div>
+              )}
 
               <div className="flex items-center gap-3">
                 <CreditCard className="w-5 h-5" style={{ color: colorCode }} />

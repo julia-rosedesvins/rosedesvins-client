@@ -163,6 +163,8 @@ export interface DomainService {
   isActive: boolean;
   visibleOnPlatform?: boolean;
   stripeEnabled?: boolean;
+  depositEnabled?: boolean;
+  depositPercent?: number | null;
   // New booking settings fields
   bookingRestrictionActive?: boolean;
   bookingRestrictionTime?: string;
@@ -711,6 +713,8 @@ class UserService {
       multipleBookings?: boolean;
       hasCustomAvailability?: boolean;
       stripeEnabled?: boolean;
+      depositEnabled?: boolean;
+      depositPercent?: number | null;
       dateAvailability?: Array<{
         date: string;
         enabled: boolean;
