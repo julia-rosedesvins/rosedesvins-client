@@ -30,6 +30,7 @@ import { WidgetProvider, useWidget } from "@/contexts/WidgetContext";
 import { bookingService } from "@/services/booking.service";
 import { createPaymentIntent, confirmPaymentOnServer } from "@/services/stripe-checkout.service";
 import { computeDepositAmounts } from "@/lib/deposit";
+import { computeBookingTotal } from "@/lib/pricing";
 import { useIsTranslatedToEnglish } from "@/app/if/google-translate/AutoGoogleTranslate";
 import { useTranslatedText } from "@/app/if/google-translate/useTranslatedText";
 // bookingService.cancelBookingAsGuest is used to roll back on card failure
@@ -260,8 +261,11 @@ function BookingConfirmationContent({ id, serviceId }: { id: string; serviceId: 
   const stripeAvailable =
     acceptedPaymentMethods.includes("stripe") && stripeConnect?.chargesEnabled === true;
 
-  const pricePerPerson = widgetData?.service?.pricePerPerson ?? 0;
-  const totalPrice = (bookingData?.adults ?? 0) * pricePerPerson;
+  const { pricePerPerson, total: totalPrice } = computeBookingTotal(
+    widgetData?.service,
+    bookingData?.adults ?? 0,
+    bookingData?.children ?? 0,
+  );
   const { useDeposit, onlineAmount, onSiteAmount } = computeDepositAmounts(
     totalPrice,
     widgetData?.service?.depositEnabled,

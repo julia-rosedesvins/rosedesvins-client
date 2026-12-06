@@ -8,6 +8,8 @@ export interface Service {
   description: string;
   numberOfPeople: string;
   pricePerPerson: number;
+  priceTiersEnabled?: boolean;
+  priceTiers?: Array<{ upTo: number; pricePerPerson: number }>;
   timeOfServiceInMinutes: number;
   numberOfWinesTasted: number;
   languagesOffered: string[];
@@ -74,6 +76,8 @@ export interface PublicService {
   serviceDescription: string;
   numberOfPeople: string;
   pricePerPerson: number;
+  priceTiersEnabled?: boolean;
+  priceTiers?: Array<{ upTo: number; pricePerPerson: number }>;
   timeOfServiceInMinutes: number;
   numberOfWinesTasted: number;
   languagesOffered: string[];

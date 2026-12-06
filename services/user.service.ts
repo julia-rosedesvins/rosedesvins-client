@@ -155,6 +155,8 @@ export interface DomainService {
   serviceDescription: string;
   numberOfPeople: string;
   pricePerPerson: number;
+  priceTiersEnabled?: boolean;
+  priceTiers?: Array<{ upTo: number; pricePerPerson: number }>;
   timeOfServiceInMinutes: number;
   numberOfWinesTasted: number;
   languagesOffered: string[];
@@ -556,9 +558,13 @@ class UserService {
       // Add form fields
       Object.entries(serviceData).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
-          if (Array.isArray(value)) {
+          if (key === 'priceTiers' && Array.isArray(value)) {
+            formData.append(key, JSON.stringify(value));
+          } else if (Array.isArray(value)) {
             // Handle arrays (like languagesOffered)
             value.forEach((item) => formData.append(`${key}[]`, String(item)));
+          } else if (typeof value === 'boolean') {
+            formData.append(key, value ? 'true' : 'false');
           } else {
             formData.append(key, String(value));
           }
@@ -620,9 +626,13 @@ class UserService {
       // Add form fields
       Object.entries(serviceData).forEach(([key, value]) => {
         if (value !== undefined && value !== null) {
-          if (Array.isArray(value)) {
+          if (key === 'priceTiers' && Array.isArray(value)) {
+            formData.append(key, JSON.stringify(value));
+          } else if (Array.isArray(value)) {
             // Handle arrays (like languagesOffered)
             value.forEach((item) => formData.append(`${key}[]`, String(item)));
+          } else if (typeof value === 'boolean') {
+            formData.append(key, value ? 'true' : 'false');
           } else {
             formData.append(key, String(value));
           }

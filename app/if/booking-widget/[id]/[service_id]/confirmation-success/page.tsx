@@ -9,6 +9,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { WidgetProvider, useWidget } from "@/contexts/WidgetContext";
 import { computeDepositAmounts } from "@/lib/deposit";
+import { computeBookingTotal } from "@/lib/pricing";
 import { useIsTranslatedToEnglish } from "@/app/if/google-translate/AutoGoogleTranslate";
 import { useTranslatedText } from "@/app/if/google-translate/useTranslatedText";
 
@@ -50,9 +51,11 @@ function ConfirmationSuccessContent({ id, serviceId }: { id: string, serviceId: 
   };
 
   const totalParticipants = (bookingData?.adults ?? 2) + (bookingData?.children ?? 0);
-  // Calculate total price based on actual service price
-  const pricePerPerson = widgetData?.service?.pricePerPerson ?? 0;
-  const totalPrice = (bookingData?.adults ?? 2) * pricePerPerson;
+  const { pricePerPerson, total: totalPrice } = computeBookingTotal(
+    widgetData?.service,
+    bookingData?.adults ?? 2,
+    bookingData?.children ?? 0,
+  );
   const { useDeposit, onlineAmount, onSiteAmount } = computeDepositAmounts(
     totalPrice,
     widgetData?.service?.depositEnabled,

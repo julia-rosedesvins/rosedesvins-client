@@ -25,6 +25,7 @@ import {
   isSameCalendarDay,
   isSameSlotStart,
 } from "@/lib/booking-overlap";
+import { resolvePricePerPerson } from "@/lib/pricing";
 
 const WIDGET_WEEK_DAYS_FR = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const WIDGET_WEEK_DAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -1330,7 +1331,11 @@ function BookingContent({ id, serviceId }: { id: string, serviceId: string }) {
             </div>
             <div className="flex items-center gap-2 justify-center">
               <Euro className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" style={{ color: colorCode }} />
-              <span className="text-xs md:text-base">{widgetData?.service?.pricePerPerson ?? 5} € / {isEnglish ? "pers." : "pers."}</span>
+              <span className="text-xs md:text-base">
+                {widgetData?.service?.priceTiersEnabled
+                  ? `${resolvePricePerPerson(widgetData.service, adults + children)} € / ${isEnglish ? "pers." : "pers."}`
+                  : `${widgetData?.service?.pricePerPerson ?? 5} € / ${isEnglish ? "pers." : "pers."}`}
+              </span>
             </div>
             <div className="flex items-center gap-2 justify-center">
               <Wine className="w-4 h-4 md:w-5 md:h-5 flex-shrink-0" style={{ color: colorCode }} />

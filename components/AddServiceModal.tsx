@@ -6,9 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useEffect } from "react";
-import { X, Wine, Users, Clock, Euro, Upload, Image as ImageIcon } from "lucide-react";
+import { X, Wine, Users, Clock, Euro, Upload, Image as ImageIcon, ChevronDown } from "lucide-react";
 import { adminExperienceCategoriesService, ExperienceCategory } from "@/services/admin-experience-categories.service";
 import { assertImageMinSide } from "@/lib/image-upload";
+import { parseMaxPeople } from "@/lib/pricing";
 
 interface AddServiceModalProps {
   isOpen: boolean;
@@ -40,6 +41,9 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
 
   const [serviceBanner, setServiceBanner] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [priceTiersOpen, setPriceTiersOpen] = useState(false);
+  const [tierUpTo, setTierUpTo] = useState('');
+  const [tier2Prix, setTier2Prix] = useState('');
 
   const [errors, setErrors] = useState<{[key: string]: string}>({});
 
@@ -136,6 +140,19 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
     if (!formData.prix || parseFloat(formData.prix) < 0) {
       newErrors.prix = "Veuillez indiquer un prix valide";
     }
+    if (priceTiersOpen) {
+      const maxPeople = parseMaxPeople(formData.nombrePersonnes);
+      const upTo = parseInt(tierUpTo, 10);
+      const tier2 = parseFloat(tier2Prix);
+      if (!tierUpTo || isNaN(upTo) || upTo < 1) {
+        newErrors.tierUpTo = "Seuil invalide";
+      } else if (upTo >= maxPeople) {
+        newErrors.tierUpTo = `Doit être inférieur à ${maxPeople}`;
+      }
+      if (tier2Prix === '' || isNaN(tier2) || tier2 < 0) {
+        newErrors.tier2Prix = "Prix invalide pour le 2e palier";
+      }
+    }
     if (!formData.temps || parseInt(formData.temps) < 1) {
       newErrors.temps = "Veuillez indiquer une durée valide";
     }
@@ -174,11 +191,20 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
       selectedLanguages.push(formData.autreLangue.trim());
     }
 
+    const maxPeople = parseMaxPeople(formData.nombrePersonnes);
+    const pricePerPerson = parseFloat(formData.prix) || 0;
     const serviceData = {
       serviceName: formData.nom,
       serviceDescription: formData.description,
       numberOfPeople: formData.nombrePersonnes || '1',
-      pricePerPerson: parseFloat(formData.prix) || 0,
+      pricePerPerson,
+      priceTiersEnabled: priceTiersOpen,
+      priceTiers: priceTiersOpen
+        ? [
+            { upTo: parseInt(tierUpTo, 10), pricePerPerson },
+            { upTo: maxPeople, pricePerPerson: parseFloat(tier2Prix) || 0 },
+          ]
+        : [],
       timeOfServiceInMinutes: parseInt(formData.temps) || 30,
       numberOfWinesTasted: parseInt(formData.vinsDesgustes) || 0,
       languagesOffered: selectedLanguages,
@@ -192,6 +218,9 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
     if (onSave) {
       onSave(serviceData, serviceBanner);
     }    // Reset form and errors
+    setPriceTiersOpen(false);
+    setTierUpTo('');
+    setTier2Prix('');
     setFormData({
       nom: "",
       description: "",
@@ -358,10 +387,18 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
 
               {/* Price */}
               <div className="space-y-2 w-full min-w-0">
-                <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPriceTiersOpen((open) => !open)}
+                  className="text-sm font-semibold text-gray-700 flex items-center gap-2 underline-offset-2 hover:underline"
+                >
                   <Euro size={14} className="sm:w-4 sm:h-4 shrink-0" />
                   Prix par personne *
-                </Label>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform ${priceTiersOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
                 <div className="relative w-full">
                   <Input
                     type="number"
@@ -377,6 +414,54 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
                 {errors.prix && <p className="text-red-500 text-xs sm:text-sm">{errors.prix}</p>}
               </div>
             </div>
+
+            {priceTiersOpen && (
+              <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:p-4">
+                <p className="text-xs text-gray-600">
+                  Deux paliers : un prix jusqu&apos;à N personnes, un autre au-delà (tarif unique pour tout le groupe).
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs font-medium text-gray-700">Jusqu&apos;à (personnes)</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={tierUpTo}
+                      onChange={(e) => setTierUpTo(e.target.value)}
+                      placeholder="ex: 15"
+                      className={`h-10 ${errors.tierUpTo ? 'border-red-300' : ''}`}
+                    />
+                    {errors.tierUpTo && <p className="text-red-500 text-xs">{errors.tierUpTo}</p>}
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-medium text-gray-700">Prix 1er palier (€)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={formData.prix}
+                      onChange={(e) => setFormData(prev => ({ ...prev, prix: e.target.value }))}
+                      className="h-10"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-medium text-gray-700">
+                      Au-delà ({(parseInt(tierUpTo, 10) || 0) + 1}–{parseMaxPeople(formData.nombrePersonnes)})
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={tier2Prix}
+                      onChange={(e) => setTier2Prix(e.target.value)}
+                      placeholder="ex: 8"
+                      className={`h-10 ${errors.tier2Prix ? 'border-red-300' : ''}`}
+                    />
+                    {errors.tier2Prix && <p className="text-red-500 text-xs">{errors.tier2Prix}</p>}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full">
               {/* Duration */}

@@ -26,6 +26,7 @@ import { WidgetProvider, useWidget } from "@/contexts/WidgetContext";
 import { bookingService } from "@/services/booking.service";
 import { createPaymentIntent } from "@/services/stripe-checkout.service";
 import { computeDepositAmounts } from "@/lib/deposit";
+import { computeBookingTotal } from "@/lib/pricing";
 import { useIsTranslatedToEnglish } from "@/app/if/google-translate/AutoGoogleTranslate";
 import { useTranslatedText } from "@/app/if/google-translate/useTranslatedText";
 
@@ -249,8 +250,11 @@ function CheckoutContent({ id, serviceId }: { id: string; serviceId: string }) {
     acceptedPaymentMethods.includes("stripe") && stripeConnect?.chargesEnabled === true;
   const onsiteMethods = acceptedPaymentMethods.filter((m) => m !== "stripe");
 
-  const pricePerPerson = widgetData?.service?.pricePerPerson ?? 0;
-  const totalPrice = (bookingData?.adults ?? 0) * pricePerPerson;
+  const { pricePerPerson, total: totalPrice } = computeBookingTotal(
+    widgetData?.service,
+    bookingData?.adults ?? 0,
+    bookingData?.children ?? 0,
+  );
   const { useDeposit, onlineAmount, onSiteAmount } = computeDepositAmounts(
     totalPrice,
     widgetData?.service?.depositEnabled,

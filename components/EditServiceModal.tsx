@@ -6,9 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useEffect } from "react";
-import { Wine, Users, Clock, Euro, Upload, Image as ImageIcon, X } from "lucide-react";
+import { Wine, Users, Clock, Euro, Upload, Image as ImageIcon, X, ChevronDown } from "lucide-react";
 import { adminExperienceCategoriesService, ExperienceCategory } from "@/services/admin-experience-categories.service";
 import { assertImageMinSide } from "@/lib/image-upload";
+import { parseMaxPeople } from "@/lib/pricing";
 
 interface Prestation {
   id: number;
@@ -28,6 +29,8 @@ interface Prestation {
   };
   otherLanguage?: string;
   serviceBannerUrl?: string;
+  priceTiersEnabled?: boolean;
+  priceTiers?: Array<{ upTo: number; pricePerPerson: number }>;
 }
 
 interface EditServiceModalProps {
@@ -62,6 +65,9 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
   const [errors, setErrors] = useState<{[key: string]: string}>({});
   const [serviceBanner, setServiceBanner] = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [priceTiersOpen, setPriceTiersOpen] = useState(false);
+  const [tierUpTo, setTierUpTo] = useState('');
+  const [tier2Prix, setTier2Prix] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -156,6 +162,9 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
     });
     setServiceBanner(null);
     setBannerPreview(null);
+    setPriceTiersOpen(false);
+    setTierUpTo('');
+    setTier2Prix('');
     setErrors({});
   };
 
@@ -180,12 +189,11 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
       newErrors.description = "La description ne doit pas dépasser 1000 caractères";
     }
     
-    // Validate number of people (1-100)
-    const nombrePersonnes = parseInt(formData.nombrePersonnes);
-    if (!formData.nombrePersonnes || isNaN(nombrePersonnes) || nombrePersonnes < 1) {
-      newErrors.nombrePersonnes = "Le nombre de personnes doit être au moins 1";
-    } else if (nombrePersonnes > 100) {
-      newErrors.nombrePersonnes = "Le nombre de personnes ne doit pas dépasser 100";
+    // Validate number of people (single or range)
+    if (!formData.nombrePersonnes.trim()) {
+      newErrors.nombrePersonnes = "Le nombre de personnes est requis";
+    } else if (!/^[0-9]+(-[0-9]+)?$/.test(formData.nombrePersonnes.trim())) {
+      newErrors.nombrePersonnes = "Format invalide (ex: 10 ou 1-20)";
     }
     
     // Validate price (0-10000)
@@ -194,6 +202,20 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
       newErrors.prix = "Veuillez indiquer un prix valide (0 ou plus)";
     } else if (prix > 10000) {
       newErrors.prix = "Le prix ne doit pas dépasser 10 000";
+    }
+
+    if (priceTiersOpen) {
+      const maxPeople = parseMaxPeople(formData.nombrePersonnes);
+      const upTo = parseInt(tierUpTo, 10);
+      const tier2 = parseFloat(tier2Prix);
+      if (!tierUpTo || isNaN(upTo) || upTo < 1) {
+        newErrors.tierUpTo = "Seuil invalide";
+      } else if (upTo >= maxPeople) {
+        newErrors.tierUpTo = `Doit être inférieur à ${maxPeople}`;
+      }
+      if (tier2Prix === '' || isNaN(tier2) || tier2 < 0) {
+        newErrors.tier2Prix = "Prix invalide pour le 2e palier";
+      }
     }
     
     // Validate time (15-1440 minutes)
@@ -275,6 +297,18 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
         langues: languagesState,
         autreLangue: prestation.otherLanguage || ""
       });
+
+      const tiersEnabled = !!prestation.priceTiersEnabled && Array.isArray(prestation.priceTiers) && prestation.priceTiers.length >= 2;
+      setPriceTiersOpen(tiersEnabled);
+      if (tiersEnabled && prestation.priceTiers) {
+        const sorted = [...prestation.priceTiers].sort((a, b) => a.upTo - b.upTo);
+        setTierUpTo(String(sorted[0].upTo));
+        setTier2Prix(String(sorted[1].pricePerPerson));
+        setFormData((prev) => ({ ...prev, prix: String(sorted[0].pricePerPerson) }));
+      } else {
+        setTierUpTo('');
+        setTier2Prix('');
+      }
       
       // Set existing banner preview if available
       if (prestation.serviceBannerUrl) {
@@ -330,6 +364,8 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
         selectedLanguages.push(formData.autreLangue.trim());
       }
 
+      const maxPeople = parseMaxPeople(formData.nombrePersonnes);
+      const pricePerPerson = Math.max(0, parseFloat(formData.prix) || 0);
       // Create the service data object with proper data types and validation
       const updatedServiceData = {
         serviceId: (prestation as any).serviceId, // Preserve the service ID for updating
@@ -337,7 +373,14 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
         serviceName: formData.nom.trim(),
         serviceDescription: formData.description.trim(),
         numberOfPeople: formData.nombrePersonnes || '1',
-        pricePerPerson: Math.max(0, parseFloat(formData.prix) || 0),
+        pricePerPerson,
+        priceTiersEnabled: priceTiersOpen,
+        priceTiers: priceTiersOpen
+          ? [
+              { upTo: parseInt(tierUpTo, 10), pricePerPerson },
+              { upTo: maxPeople, pricePerPerson: Math.max(0, parseFloat(tier2Prix) || 0) },
+            ]
+          : [],
         timeOfServiceInMinutes: Math.max(15, parseInt(formData.temps) || 60), // Min 15 minutes as per schema
         numberOfWinesTasted: Math.max(0, parseInt(formData.vinsDesgustes) || 0),
         languagesOffered: selectedLanguages.length > 0 ? selectedLanguages : ['French'], // Ensure at least one language
@@ -514,10 +557,18 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
 
               {/* Price */}
               <div className="space-y-2 w-full min-w-0">
-                <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPriceTiersOpen((open) => !open)}
+                  className="text-sm font-semibold text-gray-700 flex items-center gap-2 underline-offset-2 hover:underline"
+                >
                   <Euro size={14} className="sm:w-4 sm:h-4 shrink-0" />
                   Prix par personne *
-                </Label>
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform ${priceTiersOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
                 <div className="relative w-full">
                   <Input
                     type="number"
@@ -533,6 +584,54 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
                 {errors.prix && <p className="text-red-500 text-xs sm:text-sm">{errors.prix}</p>}
               </div>
             </div>
+
+            {priceTiersOpen && (
+              <div className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 sm:p-4">
+                <p className="text-xs text-gray-600">
+                  Deux paliers : un prix jusqu&apos;à N personnes, un autre au-delà (tarif unique pour tout le groupe).
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs font-medium text-gray-700">Jusqu&apos;à (personnes)</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={tierUpTo}
+                      onChange={(e) => setTierUpTo(e.target.value)}
+                      placeholder="ex: 15"
+                      className={`h-10 ${errors.tierUpTo ? 'border-red-300' : ''}`}
+                    />
+                    {errors.tierUpTo && <p className="text-red-500 text-xs">{errors.tierUpTo}</p>}
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-medium text-gray-700">Prix 1er palier (€)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={formData.prix}
+                      onChange={(e) => setFormData(prev => ({ ...prev, prix: e.target.value }))}
+                      className="h-10"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-medium text-gray-700">
+                      Au-delà ({(parseInt(tierUpTo, 10) || 0) + 1}–{parseMaxPeople(formData.nombrePersonnes)})
+                    </Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={tier2Prix}
+                      onChange={(e) => setTier2Prix(e.target.value)}
+                      placeholder="ex: 8"
+                      className={`h-10 ${errors.tier2Prix ? 'border-red-300' : ''}`}
+                    />
+                    {errors.tier2Prix && <p className="text-red-500 text-xs">{errors.tier2Prix}</p>}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full">
               {/* Duration */}

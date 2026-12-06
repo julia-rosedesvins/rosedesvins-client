@@ -726,7 +726,9 @@ export default function UserDomainProfile() {
             winesTasted: service.numberOfWinesTasted.toString(),
             category: service.category,
             languages: languagesState,
-            otherLanguage: otherLanguage
+            otherLanguage: otherLanguage,
+            priceTiersEnabled: service.priceTiersEnabled === true,
+            priceTiers: service.priceTiers || [],
         };
 
         setEditingPrestation(enhancedPrestation);
@@ -742,6 +744,8 @@ export default function UserDomainProfile() {
                 serviceDescription: newService.serviceDescription || '',
                 numberOfPeople: newService.numberOfPeople || '1',
                 pricePerPerson: newService.pricePerPerson || 0,
+                priceTiersEnabled: newService.priceTiersEnabled === true,
+                priceTiers: newService.priceTiers || [],
                 timeOfServiceInMinutes: newService.timeOfServiceInMinutes || 60,
                 numberOfWinesTasted: newService.numberOfWinesTasted || 0,
                 languagesOffered: newService.languagesOffered || ['French'],
@@ -779,6 +783,8 @@ export default function UserDomainProfile() {
                 serviceDescription: updatedService.serviceDescription || '',
                 numberOfPeople: updatedService.numberOfPeople || '1',
                 pricePerPerson: updatedService.pricePerPerson || 0,
+                priceTiersEnabled: updatedService.priceTiersEnabled === true,
+                priceTiers: updatedService.priceTiers || [],
                 timeOfServiceInMinutes: updatedService.timeOfServiceInMinutes || 60,
                 numberOfWinesTasted: updatedService.numberOfWinesTasted || 0,
                 languagesOffered: updatedService.languagesOffered || ['French'],

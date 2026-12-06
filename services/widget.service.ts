@@ -37,6 +37,8 @@ export interface WidgetServiceData {
   description: string;
   numberOfPeople: string;
   pricePerPerson: number;
+  priceTiersEnabled?: boolean;
+  priceTiers?: Array<{ upTo: number; pricePerPerson: number }>;
   timeOfServiceInMinutes: number;
   numberOfWinesTasted: number;
   languagesOffered: string[];
