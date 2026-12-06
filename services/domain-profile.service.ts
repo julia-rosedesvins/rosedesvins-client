@@ -13,6 +13,7 @@ export interface Service {
   languagesOffered: string[];
   serviceBannerUrl: string | null;
   isActive: boolean;
+  visibleOnPlatform?: boolean;
   bookingRestrictionActive: boolean;
   bookingRestrictionTime: string;
   multipleBookings: boolean;
@@ -77,6 +78,7 @@ export interface PublicService {
   languagesOffered: string[];
   serviceBannerUrl: string | null;
   isActive: boolean;
+  visibleOnPlatform?: boolean;
   domain: {
     domainId: string;
     slug?: string | null;

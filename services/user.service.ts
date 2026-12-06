@@ -161,6 +161,7 @@ export interface DomainService {
   category?: string;
   serviceBannerUrl?: string;
   isActive: boolean;
+  visibleOnPlatform?: boolean;
   stripeEnabled?: boolean;
   // New booking settings fields
   bookingRestrictionActive?: boolean;
@@ -674,6 +675,21 @@ class UserService {
       return response.data;
     } catch (error) {
       console.error('UserService: Toggle service active error:', error);
+      if (axios.isAxiosError(error) && error.response) {
+        throw error.response.data as ApiError;
+      }
+      throw new Error('Network error occurred');
+    }
+  }
+
+  async toggleServicePlatformVisibility(serviceIndex: number): Promise<{ success: boolean; message: string; data: any }> {
+    try {
+      const response = await apiClient.put(
+        `/domain-profile/services/${serviceIndex}/toggle-platform-visibility`,
+      );
+      return response.data;
+    } catch (error) {
+      console.error('UserService: Toggle service platform visibility error:', error);
       if (axios.isAxiosError(error) && error.response) {
         throw error.response.data as ApiError;
       }

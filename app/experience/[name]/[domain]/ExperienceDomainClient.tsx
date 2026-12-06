@@ -325,7 +325,9 @@ export default function ExperienceDomainClient({
     const heroImageUrl = toCssImageUrl(domainProfile.domainProfilePictureUrl)
         || 'url(/assets/bourillon-orleans-entrance.webp)';
 
-    const activeServices = (domainProfile.services || []).filter((service) => service.isActive);
+    const activeServices = (domainProfile.services || []).filter(
+        (service) => service.isActive && service.visibleOnPlatform !== false,
+    );
 
     const servicePrices = activeServices
         .map((s) => s.pricePerPerson)

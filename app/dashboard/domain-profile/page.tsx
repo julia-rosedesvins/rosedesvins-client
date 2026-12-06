@@ -613,7 +613,7 @@ export default function UserDomainProfile() {
                 description: service.serviceDescription,
                 price: `${service.pricePerPerson}€`,
                 duration: `${Math.floor(service.timeOfServiceInMinutes / 60)}h${service.timeOfServiceInMinutes % 60 > 0 ? (service.timeOfServiceInMinutes % 60) + 'min' : ''}`,
-            active: service.isActive,
+            active: service.visibleOnPlatform !== false,
             serviceBannerUrl: service.serviceBannerUrl,
             // New properties for enhanced functionality
             periodActive: service.hasCustomAvailability || selectedDates.length > 0,
@@ -699,7 +699,9 @@ export default function UserDomainProfile() {
                 numberOfWinesTasted: newService.numberOfWinesTasted || 0,
                 languagesOffered: newService.languagesOffered || ['French'],
                 category: newService.category || undefined,
-                isActive: newService.isActive !== undefined ? newService.isActive : true
+                isActive: newService.isActive !== undefined ? newService.isActive : true,
+                visibleOnPlatform:
+                    newService.visibleOnPlatform !== undefined ? newService.visibleOnPlatform : true,
             };
 
             const response = await userService.addService(service, serviceBanner || undefined);
@@ -734,7 +736,11 @@ export default function UserDomainProfile() {
                 numberOfWinesTasted: updatedService.numberOfWinesTasted || 0,
                 languagesOffered: updatedService.languagesOffered || ['French'],
                 category: updatedService.category !== undefined ? updatedService.category : undefined,
-                isActive: updatedService.isActive !== undefined ? updatedService.isActive : true
+                isActive: updatedService.isActive !== undefined ? updatedService.isActive : true,
+                visibleOnPlatform:
+                    updatedService.visibleOnPlatform !== undefined
+                        ? updatedService.visibleOnPlatform
+                        : true,
             };
 
             console.log('Update service data with category:', updateData);
@@ -755,7 +761,8 @@ export default function UserDomainProfile() {
         try {
             const serviceIndex = services.findIndex(s => s._id === prestationId);
             if (serviceIndex === -1) return;
-            await userService.toggleServiceActive(serviceIndex);
+            // Activer controls platform visibility; website/widget stay live via isActive
+            await userService.toggleServicePlatformVisibility(serviceIndex);
 
             await reloadServices();
             toast.success('Statut du service mis à jour avec succès !');
@@ -1384,7 +1391,7 @@ export default function UserDomainProfile() {
                                                                     <span className="hidden sm:inline">Code</span>
                                                                 </Button>
                                                             )}
-                                                            <div className="flex items-center space-x-1 sm:space-x-2" onClick={(e) => e.stopPropagation()}>
+                                                            <div className="flex items-center space-x-1 sm:space-x-2" onClick={(e) => e.stopPropagation()} title="Visible sur Rose des Vins. Désactivé : reste disponible sur le site / widget.">
                                                                 <Switch
                                                                     checked={prestation.active}
                                                                     onCheckedChange={() => handleToggleActive(prestation.id)}

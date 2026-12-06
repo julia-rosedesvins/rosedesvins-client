@@ -99,6 +99,7 @@ export interface PublicDomainProfileResponse {
         description: string;
         pricePerPerson: number;
         isActive: boolean;
+        visibleOnPlatform?: boolean;
       }>;
     };
     location: {
