@@ -347,7 +347,7 @@ export default function Navbar() {
               <form onSubmit={handleSearch} className="relative">
                 <Input
                   placeholder="Rechercher..."
-                  className="pl-4 pr-10 py-2 text-sm bg-white text-gray-900 border-0 rounded-full shadow-lg placeholder:text-gray-500 w-64"
+                  className="pl-4 pr-10 py-2 text-sm bg-white text-gray-900 border-0 rounded-full shadow-lg placeholder:text-gray-500 w-[32rem]"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
