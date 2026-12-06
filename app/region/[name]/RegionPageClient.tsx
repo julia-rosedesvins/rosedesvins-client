@@ -19,6 +19,7 @@ import type { RegionMapRef } from "@/components/RegionMap";
 import { decodeRouteParam, slugify } from "@/lib/seo/site";
 import { canOptimizeImage, resolveImageUrl } from "@/lib/media-url";
 import { getRegionDescription, getRegionDisplayName, getRegionTitle } from "@/lib/seo/region-metadata";
+import { languageFlagImageSrc, languageFlagEmoji, couleurDropImageSrc } from "@/lib/domain-profile-options";
 
 // MapLibre must only load in the browser (no SSR of maplibre-gl)
 const RegionMap = dynamic(() => import('@/components/RegionMap'), {
@@ -769,12 +770,69 @@ export default function RegionPageClient({
                                             {domain.category && (
                                                 <p className="text-muted-foreground text-sm mb-2">{domain.category}</p>
                                             )}
-                                            {domain.domainPrice !== null && (
-                                                <div className="flex items-center mb-3">
-                                                    <Euro className="w-4 h-4 mr-1 text-muted-foreground" />
-                                                    <span className="text-muted-foreground">{domain.domainPrice}</span>
-                                                </div>
-                                            )}
+                                            {(() => {
+                                                const languages = (domain.languages || []).filter(Boolean);
+                                                const couleurs = (domain.couleurs || []).filter(Boolean);
+                                                const showMetaRow =
+                                                    domain.domainPrice !== null ||
+                                                    languages.length > 0 ||
+                                                    couleurs.length > 0;
+                                                if (!showMetaRow) return null;
+                                                return (
+                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
+                                                        {domain.domainPrice !== null && (
+                                                            <div className="flex items-center text-muted-foreground">
+                                                                <Euro className="w-4 h-4 mr-0.5 shrink-0" />
+                                                                <span>{domain.domainPrice}</span>
+                                                            </div>
+                                                        )}
+                                                        {languages.length > 0 && (
+                                                            <div className="flex items-center gap-1.5">
+                                                                {languages.map((lang) => {
+                                                                    const flagSrc = languageFlagImageSrc(lang);
+                                                                    return (
+                                                                        <span
+                                                                            key={lang}
+                                                                            className="inline-flex h-6 w-6 items-center justify-center rounded-full overflow-hidden bg-muted shrink-0"
+                                                                            title={lang}
+                                                                            aria-label={lang}
+                                                                        >
+                                                                            {flagSrc ? (
+                                                                                <img
+                                                                                    src={flagSrc}
+                                                                                    alt={lang}
+                                                                                    className="h-full w-full object-cover"
+                                                                                />
+                                                                            ) : (
+                                                                                <span className="text-xs leading-none">
+                                                                                    {languageFlagEmoji(lang)}
+                                                                                </span>
+                                                                            )}
+                                                                        </span>
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        )}
+                                                        {couleurs.length > 0 && (
+                                                            <div className="flex items-center gap-1.5">
+                                                                {couleurs.map((couleur) => {
+                                                                    const dropSrc = couleurDropImageSrc(couleur);
+                                                                    if (!dropSrc) return null;
+                                                                    return (
+                                                                        <img
+                                                                            key={couleur}
+                                                                            src={dropSrc}
+                                                                            alt={couleur}
+                                                                            title={couleur}
+                                                                            className="h-6 w-6 object-contain shrink-0"
+                                                                        />
+                                                                    );
+                                                                })}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })()}
                                             {domain.domainDescription && (
                                                 <ExpandableText
                                                     text={domain.domainDescription}

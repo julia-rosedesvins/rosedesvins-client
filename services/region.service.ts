@@ -28,6 +28,8 @@ export interface Domain {
   /** Active plateforme/outil subscription — drives map marker size/color */
   hasActiveSubscription?: boolean;
   domainPrice: number | null;
+  languages?: string[];
+  couleurs?: string[];
   siteUrl: string | null;
   location: string | null;
   category: string | null;
