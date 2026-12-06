@@ -59,9 +59,9 @@ export const Header = () => {
               </Link>
               <div className="hidden sm:block">
                 <Link href="/">
-                  <h1 className="text-lg sm:text-xl font-semibold cursor-pointer hover:opacity-80">Rose des Vins</h1>
+                  <h1 className="text-lg sm:text-xl font-semibold leading-none cursor-pointer hover:opacity-80">Rose des Vins</h1>
                 </Link>
-                <p className="text-xs sm:text-sm opacity-90">Votre boussole viticole</p>
+                <p className="text-xs sm:text-sm leading-tight -mt-px opacity-90">Votre boussole viticole</p>
               </div>
             </div>
             <div className="hidden lg:flex items-center space-x-4">
@@ -90,9 +90,9 @@ export const Header = () => {
             </Link>
             <div className="hidden sm:block">
               <Link href="/">
-                <h1 className="text-lg sm:text-xl font-semibold cursor-pointer hover:opacity-80">Rose des Vins</h1>
+                <h1 className="text-lg sm:text-xl font-semibold leading-none cursor-pointer hover:opacity-80">Rose des Vins</h1>
               </Link>
-              <p className="text-xs sm:text-sm opacity-90">Votre boussole viticole</p>
+              <p className="text-xs sm:text-sm leading-tight -mt-px opacity-90">Votre boussole viticole</p>
             </div>
             <div className="sm:hidden">
               <Link href="/">

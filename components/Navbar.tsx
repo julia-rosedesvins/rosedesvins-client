@@ -327,12 +327,12 @@ export default function Navbar() {
           </Link>
           <div className="min-w-0 sm:block">
             <Link href="/">
-              <p className="text-white font-serif text-2xl tracking-wider font-medium">
+              <p className="text-white font-serif text-2xl tracking-wider font-medium leading-none">
                 ROSE DES VINS
               </p>
             </Link>
             {mounted && (
-              <p className="text-sm" style={{ color: "#8BB5A3" }}>
+              <p className="text-sm leading-tight -mt-px" style={{ color: "#8BB5A3" }}>
                 Votre boussole viticole
               </p>
             )}

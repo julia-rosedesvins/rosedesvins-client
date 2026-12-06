@@ -252,18 +252,35 @@ export default function ExperienceDomainClient({
         let cancelled = false;
         const currentSlug = domainProfile.slug || domainId;
         const currentId = domainProfile._id || domainId;
+        const coords =
+            location?.domainLatitude != null && location?.domainLongitude != null
+                ? { lat: location.domainLatitude, lon: location.domainLongitude }
+                : undefined;
 
         const fetchNearby = async () => {
             try {
-                const response = await regionService.getRegionByName(displayRegionName, 1, 6);
+                const response = await regionService.getRegionByName(
+                    displayRegionName,
+                    1,
+                    40,
+                    undefined,
+                    undefined,
+                    coords,
+                );
                 if (cancelled) return;
-                const others = (response.domains || []).filter((d) => {
-                    const slug = d.slug || '';
-                    const id = d.domainId || '';
-                    if (currentSlug && (slug === currentSlug || id === currentSlug)) return false;
-                    if (currentId && (id === currentId || slug === currentId)) return false;
-                    return true;
-                });
+                const others = (response.domains || [])
+                    .filter((d) => {
+                        const slug = d.slug || '';
+                        const id = d.domainId || '';
+                        if (currentSlug && (slug === currentSlug || id === currentSlug)) return false;
+                        if (currentId && (id === currentId || slug === currentId)) return false;
+                        return true;
+                    })
+                    .sort((a, b) => {
+                        const aClient = a.producer === 'client' ? 0 : 1;
+                        const bClient = b.producer === 'client' ? 0 : 1;
+                        return aClient - bClient;
+                    });
                 setNearbyDomains(others.slice(0, 3));
             } catch (error) {
                 console.error('Error fetching nearby domains:', error);
@@ -275,7 +292,7 @@ export default function ExperienceDomainClient({
         return () => {
             cancelled = true;
         };
-    }, [displayRegionName, domainProfile, domainId]);
+    }, [displayRegionName, domainProfile, domainId, location]);
 
     if (loading) {
         return (
@@ -330,16 +347,19 @@ export default function ExperienceDomainClient({
             return null;
         })();
 
-    const profileLanguages = domainProfile.languages?.length
-        ? domainProfile.languages
-        : Array.from(
-            new Set(
-                activeServices.flatMap((s) => s.languagesOffered || []).filter((lang) => {
-                    const value = lang.trim().toLowerCase();
-                    return value && value !== 'autre' && value !== 'other';
-                }),
-            ),
-        );
+    const filterLang = (lang: string) => {
+        const value = lang.trim().toLowerCase();
+        return value && value !== 'autre' && value !== 'other';
+    };
+    // Clients: languages come from experiences; static profiles keep DB languages
+    const profileLanguages =
+        domainProfile.producer === 'non-client'
+            ? (domainProfile.languages || []).filter(filterLang)
+            : Array.from(
+                new Set(
+                    activeServices.flatMap((s) => s.languagesOffered || []).filter(filterLang),
+                ),
+            );
 
     const classifications = (domainProfile.classifications || []).filter(
         (c): c is keyof typeof CLASSIFICATION_LOGOS => c in CLASSIFICATION_LOGOS,
@@ -366,7 +386,9 @@ export default function ExperienceDomainClient({
     const cepages = nonempty(domainProfile.cepages);
     const couleurs = nonempty(domainProfile.couleurs);
     const informationsPratiques = nonempty(domainProfile.informationsPratiques);
-    const paymentMethods = nonempty(domainProfile.paymentMethods);
+    const paymentMethods = nonempty(
+        Array.isArray(domainProfile.paymentMethods) ? domainProfile.paymentMethods : [],
+    );
     // Prefer domain logo; fall back to profile picture only when other info-bar data exists
     const logoUrl = domainProfile.domainLogoUrl || domainProfile.domainProfilePictureUrl || null;
     // Green bar only when there is real bar content (not logo/photo alone)
@@ -432,7 +454,7 @@ export default function ExperienceDomainClient({
                             <img
                                 src={logoUrl}
                                 alt={`Logo ${domainProfile.domainName || 'domaine'}`}
-                                className="h-14 w-14 rounded-full object-cover bg-white ring-2 ring-white/50 shadow-sm shrink-0"
+                                className="h-28 w-28 rounded-full object-cover bg-white ring-2 ring-white/50 shadow-sm shrink-0"
                             />
                         )}
 
@@ -500,7 +522,7 @@ export default function ExperienceDomainClient({
                 {/* Non-client static card */}
                 {domainProfile.producer === 'non-client' && (
                     <section className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-6">Visiter le domaine</h2>
+                        <h2 className="text-2xl font-bold text-[#101828] mb-6">Visiter le domaine</h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="bg-white rounded-xl shadow-sm border overflow-hidden flex flex-col">
                                 {domainProfile.mainImage && (
@@ -542,7 +564,7 @@ export default function ExperienceDomainClient({
                 {/* Experiences */}
                 {activeServices.length > 0 && (
                     <section className="mb-14">
-                        <h2 className="text-2xl md:text-[1.65rem] font-bold text-gray-900 mb-7">
+                        <h2 className="text-2xl md:text-[1.65rem] font-bold text-[#101828] mb-7">
                             {domainProfile.domainName} : Réserver dégustations et expériences
                         </h2>
 
@@ -697,7 +719,7 @@ export default function ExperienceDomainClient({
                 {/* Localisation */}
                 {location && (location.domainLatitude || location.domainLongitude || location.address) && (
                     <section className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-5">Localisation</h2>
+                        <h2 className="text-2xl font-bold text-[#101828] mb-5">Localisation</h2>
                         {location.domainLatitude != null && location.domainLongitude != null && (
                             <div className="overflow-hidden rounded-xl border border-gray-100 shadow-sm relative z-0 mb-4">
                                 <DomainMap
@@ -741,7 +763,7 @@ export default function ExperienceDomainClient({
                 {/* Opening hours */}
                 {openingHoursEntries.length > 0 && (
                     <section className="mb-8 flex flex-col items-center">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-5 text-center">
+                        <h2 className="text-2xl font-bold text-[#101828] mb-5 text-center">
                             Horaires d&apos;ouverture
                         </h2>
                         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 w-full max-w-lg">
@@ -766,7 +788,7 @@ export default function ExperienceDomainClient({
                 {/* Nearby tastings */}
                 {nearbyDomains.length > 0 && (
                     <section className="mb-4 pt-4">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-8 text-center">
+                        <h2 className="text-2xl font-bold text-[#101828] mb-8 text-center">
                             Autres dégustations aux alentours de {displayRegionName}
                         </h2>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
