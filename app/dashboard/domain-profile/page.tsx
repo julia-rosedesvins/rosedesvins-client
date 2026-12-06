@@ -727,6 +727,7 @@ export default function UserDomainProfile() {
             category: service.category,
             languages: languagesState,
             otherLanguage: otherLanguage,
+            pricePerChild: service.pricePerChild ?? 0,
             priceTiersEnabled: service.priceTiersEnabled === true,
             priceTiers: service.priceTiers || [],
         };
@@ -744,6 +745,7 @@ export default function UserDomainProfile() {
                 serviceDescription: newService.serviceDescription || '',
                 numberOfPeople: newService.numberOfPeople || '1',
                 pricePerPerson: newService.pricePerPerson || 0,
+                pricePerChild: newService.pricePerChild ?? 0,
                 priceTiersEnabled: newService.priceTiersEnabled === true,
                 priceTiers: newService.priceTiers || [],
                 timeOfServiceInMinutes: newService.timeOfServiceInMinutes || 60,
@@ -783,6 +785,7 @@ export default function UserDomainProfile() {
                 serviceDescription: updatedService.serviceDescription || '',
                 numberOfPeople: updatedService.numberOfPeople || '1',
                 pricePerPerson: updatedService.pricePerPerson || 0,
+                pricePerChild: updatedService.pricePerChild ?? 0,
                 priceTiersEnabled: updatedService.priceTiersEnabled === true,
                 priceTiers: updatedService.priceTiers || [],
                 timeOfServiceInMinutes: updatedService.timeOfServiceInMinutes || 60,

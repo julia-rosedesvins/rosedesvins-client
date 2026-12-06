@@ -155,6 +155,7 @@ export interface DomainService {
   serviceDescription: string;
   numberOfPeople: string;
   pricePerPerson: number;
+  pricePerChild?: number;
   priceTiersEnabled?: boolean;
   priceTiers?: Array<{ upTo: number; pricePerPerson: number }>;
   timeOfServiceInMinutes: number;

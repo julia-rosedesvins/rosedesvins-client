@@ -26,6 +26,7 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
     description: "",
     nombrePersonnes: "",
     prix: "",
+    prixEnfant: "",
     temps: "",
     vinsDesgustes: "",
     category: "",
@@ -140,6 +141,9 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
     if (!formData.prix || parseFloat(formData.prix) < 0) {
       newErrors.prix = "Veuillez indiquer un prix valide";
     }
+    if (formData.prixEnfant !== '' && (isNaN(parseFloat(formData.prixEnfant)) || parseFloat(formData.prixEnfant) < 0)) {
+      newErrors.prixEnfant = "Veuillez indiquer un prix enfant valide";
+    }
     if (priceTiersOpen) {
       const maxPeople = parseMaxPeople(formData.nombrePersonnes);
       const upTo = parseInt(tierUpTo, 10);
@@ -193,11 +197,14 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
 
     const maxPeople = parseMaxPeople(formData.nombrePersonnes);
     const pricePerPerson = parseFloat(formData.prix) || 0;
+    const pricePerChild =
+      formData.prixEnfant === '' ? 0 : Math.max(0, parseFloat(formData.prixEnfant) || 0);
     const serviceData = {
       serviceName: formData.nom,
       serviceDescription: formData.description,
       numberOfPeople: formData.nombrePersonnes || '1',
       pricePerPerson,
+      pricePerChild,
       priceTiersEnabled: priceTiersOpen,
       priceTiers: priceTiersOpen
         ? [
@@ -226,6 +233,7 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
       description: "",
       nombrePersonnes: "",
       prix: "",
+      prixEnfant: "",
       temps: "",
       vinsDesgustes: "",
       category: "",
@@ -413,6 +421,28 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
                 </div>
                 {errors.prix && <p className="text-red-500 text-xs sm:text-sm">{errors.prix}</p>}
               </div>
+            </div>
+
+            {/* Optional child price */}
+            <div className="space-y-2 w-full min-w-0">
+              <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <Euro size={14} className="sm:w-4 sm:h-4 shrink-0" />
+                Prix enfant
+              </Label>
+              <div className="relative w-full max-w-xs">
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={formData.prixEnfant}
+                  onChange={(e) => setFormData(prev => ({ ...prev, prixEnfant: e.target.value }))}
+                  placeholder="0 (optionnel)"
+                  className={`w-full text-sm sm:text-base border-2 focus:border-[#3A7B59] rounded-lg pr-10 sm:pr-12 h-11 sm:h-auto ${errors.prixEnfant ? 'border-red-300 focus:border-red-500' : ''}`}
+                />
+                <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">€</span>
+              </div>
+              <p className="text-xs text-gray-500">Laissé vide = 0 €. Non affiché dans le widget de réservation.</p>
+              {errors.prixEnfant && <p className="text-red-500 text-xs sm:text-sm">{errors.prixEnfant}</p>}
             </div>
 
             {priceTiersOpen && (

@@ -29,6 +29,7 @@ interface Prestation {
   };
   otherLanguage?: string;
   serviceBannerUrl?: string;
+  pricePerChild?: number;
   priceTiersEnabled?: boolean;
   priceTiers?: Array<{ upTo: number; pricePerPerson: number }>;
 }
@@ -49,6 +50,7 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
     description: "",
     nombrePersonnes: "",
     prix: "",
+    prixEnfant: "",
     temps: "",
     vinsDesgustes: "",
     category: "",
@@ -148,6 +150,7 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
       description: "",
       nombrePersonnes: "",
       prix: "",
+      prixEnfant: "",
       temps: "",
       vinsDesgustes: "",
       category: "",
@@ -202,6 +205,14 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
       newErrors.prix = "Veuillez indiquer un prix valide (0 ou plus)";
     } else if (prix > 10000) {
       newErrors.prix = "Le prix ne doit pas dépasser 10 000";
+    }
+    if (formData.prixEnfant !== '') {
+      const childPrix = parseFloat(formData.prixEnfant);
+      if (isNaN(childPrix) || childPrix < 0) {
+        newErrors.prixEnfant = "Veuillez indiquer un prix enfant valide (0 ou plus)";
+      } else if (childPrix > 10000) {
+        newErrors.prixEnfant = "Le prix enfant ne doit pas dépasser 10 000";
+      }
     }
 
     if (priceTiersOpen) {
@@ -286,11 +297,16 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
       }
       
       // Set form data with properly extracted values
+      const childPrice =
+        prestation.pricePerChild !== undefined && prestation.pricePerChild !== null
+          ? String(prestation.pricePerChild)
+          : '';
       setFormData({
         nom: prestation.name || "",
         description: prestation.description || "",
         nombrePersonnes: peopleValue,
         prix: priceValue,
+        prixEnfant: childPrice === '0' ? '' : childPrice,
         temps: timeValue,
         vinsDesgustes: prestation.winesTasted || "5",
         category: prestation.category || "",
@@ -366,6 +382,8 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
 
       const maxPeople = parseMaxPeople(formData.nombrePersonnes);
       const pricePerPerson = Math.max(0, parseFloat(formData.prix) || 0);
+      const pricePerChild =
+        formData.prixEnfant === '' ? 0 : Math.max(0, parseFloat(formData.prixEnfant) || 0);
       // Create the service data object with proper data types and validation
       const updatedServiceData = {
         serviceId: (prestation as any).serviceId, // Preserve the service ID for updating
@@ -374,6 +392,7 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
         serviceDescription: formData.description.trim(),
         numberOfPeople: formData.nombrePersonnes || '1',
         pricePerPerson,
+        pricePerChild,
         priceTiersEnabled: priceTiersOpen,
         priceTiers: priceTiersOpen
           ? [
@@ -583,6 +602,28 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
                 </div>
                 {errors.prix && <p className="text-red-500 text-xs sm:text-sm">{errors.prix}</p>}
               </div>
+            </div>
+
+            {/* Optional child price */}
+            <div className="space-y-2 w-full min-w-0">
+              <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                <Euro size={14} className="sm:w-4 sm:h-4 shrink-0" />
+                Prix enfant
+              </Label>
+              <div className="relative w-full max-w-xs">
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={formData.prixEnfant}
+                  onChange={(e) => setFormData(prev => ({ ...prev, prixEnfant: e.target.value }))}
+                  placeholder="0 (optionnel)"
+                  className={`w-full text-sm sm:text-base border-2 focus:border-[#3A7B59] rounded-lg pr-10 sm:pr-12 h-11 sm:h-auto ${errors.prixEnfant ? 'border-red-300 focus:border-red-500' : ''}`}
+                />
+                <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">€</span>
+              </div>
+              <p className="text-xs text-gray-500">Laissé vide = 0 €. Non affiché dans le widget de réservation.</p>
+              {errors.prixEnfant && <p className="text-red-500 text-xs sm:text-sm">{errors.prixEnfant}</p>}
             </div>
 
             {priceTiersOpen && (

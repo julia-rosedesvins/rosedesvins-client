@@ -660,49 +660,21 @@ export default function RegionPageClient({
                 </div>
             </section>
 
-            {/* Split Layout: Map + Listings
+            {/* Split Layout: Listings 2/3 + Map 1/3
                 Mobile: document scroll so the footer only appears after listings.
                 Desktop: fixed-height split pane with inner listing scroll. */}
             <section className="flex flex-col lg:flex-row md:h-[calc(100vh-140px)]">
-                {/* Interactive Map - 60% */}
-                <div className={`${mobileView === 'map' ? 'block' : 'hidden'} md:block lg:w-[60%] h-[600px] lg:h-full lg:sticky lg:top-[140px] relative z-10`}>
-                    {!isMapLoaded && (
-                        <div className="absolute inset-0 bg-white z-20 flex items-center justify-center">
-                            <div className="text-center">
-                                <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-[#318160] border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" role="status">
-                                    <span className="sr-only">Chargement...</span>
-                                </div>
-                                <p className="mt-4 text-[#318160] font-medium">Chargement de la carte...</p>
-                            </div>
-                        </div>
-                    )}
-                    {region && (
-                        <RegionMap
-                            ref={mapRef}
-                            centerLat={userLocation?.lat || (region.min_lat + region.max_lat) / 2}
-                            centerLon={userLocation?.lon || (region.min_lon + region.max_lon) / 2}
-                            regionBounds={isAroundMeActive ? undefined : {
-                                minLat: region.min_lat,
-                                minLon: region.min_lon,
-                                maxLat: region.max_lat,
-                                maxLon: region.max_lon,
-                            }}
-                            domains={isAroundMeActive ? filteredMapDomains : allMapDomains}
-                            regionName={region.slug || region.denom}
-                            onMapLoad={() => setIsMapLoaded(true)}
-                            userLocation={userLocation}
-                        />
-                    )}
-                </div>
-
-                {/* Winemaker Listings - 40% - page scroll on mobile, pane scroll on md+ */}
-                <div className={`region-listings-pane ${mobileView === 'list' ? 'block' : 'hidden'} md:block lg:w-[40%] bg-muted/30 p-6 md:overflow-y-auto pb-24 md:pb-6`}>
+                {/* Winemaker Listings - 2/3 - page scroll on mobile, pane scroll on md+ */}
+                <div className={`region-listings-pane ${mobileView === 'list' ? 'block' : 'hidden'} md:block lg:w-2/3 bg-muted/30 p-6 md:overflow-y-auto pb-24 md:pb-6`}>
                     {isLoading ? (
                         <div className="space-y-4">
                             {Array.from({ length: 5 }).map((_, index) => (
-                                <div key={index} className="bg-background rounded-lg shadow-sm overflow-hidden">
-                                    <Skeleton className="w-full h-40" />
-                                    <div className="p-4 space-y-3">
+                                <div
+                                    key={index}
+                                    className="bg-background rounded-lg shadow-sm overflow-hidden flex flex-col sm:flex-row"
+                                >
+                                    <Skeleton className="w-full sm:w-40 md:w-48 h-40 sm:h-auto sm:min-h-[140px] shrink-0" />
+                                    <div className="p-4 space-y-3 flex-1">
                                         <div className="flex items-start justify-between gap-2">
                                             <Skeleton className="h-6 w-3/4" />
                                             <Skeleton className="h-9 w-24" />
@@ -710,7 +682,6 @@ export default function RegionPageClient({
                                         <Skeleton className="h-4 w-1/2" />
                                         <Skeleton className="h-4 w-20" />
                                         <div className="space-y-2">
-                                            <Skeleton className="h-3 w-full" />
                                             <Skeleton className="h-3 w-full" />
                                             <Skeleton className="h-3 w-3/4" />
                                         </div>
@@ -729,20 +700,23 @@ export default function RegionPageClient({
                                 );
 
                                 return (
-                                    <div key={index} className="bg-background rounded-lg shadow-sm overflow-hidden">
+                                    <div
+                                        key={index}
+                                        className="bg-background rounded-lg shadow-sm overflow-hidden flex flex-col sm:flex-row"
+                                    >
                                         {domainImageUrl && (
-                                            <div className="relative w-full h-40">
+                                            <div className="relative w-full sm:w-40 md:w-48 h-40 sm:h-auto sm:min-h-[140px] shrink-0">
                                                 <Image
                                                     src={domainImageUrl}
                                                     alt={domain.domainName}
                                                     unoptimized={!canOptimizeImage(domainImageUrl)}
                                                     fill
-                                                    sizes="(max-width: 768px) 100vw, 40vw"
+                                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 12rem, 33vw"
                                                     className="object-cover"
                                                 />
                                             </div>
                                         )}
-                                        <div className="p-4">
+                                        <div className="p-4 flex-1 min-w-0">
                                             <div className="flex items-start justify-between gap-2">
                                                 {profileHref ? (
                                                     <Link
@@ -946,6 +920,37 @@ export default function RegionPageClient({
                                 </div>
                             )}
                         </div>
+                    )}
+                </div>
+
+                {/* Interactive Map - 1/3 */}
+                <div className={`${mobileView === 'map' ? 'block' : 'hidden'} md:block lg:w-1/3 h-[600px] lg:h-full lg:sticky lg:top-[140px] relative z-10`}>
+                    {!isMapLoaded && (
+                        <div className="absolute inset-0 bg-white z-20 flex items-center justify-center">
+                            <div className="text-center">
+                                <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-[#318160] border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" role="status">
+                                    <span className="sr-only">Chargement...</span>
+                                </div>
+                                <p className="mt-4 text-[#318160] font-medium">Chargement de la carte...</p>
+                            </div>
+                        </div>
+                    )}
+                    {region && (
+                        <RegionMap
+                            ref={mapRef}
+                            centerLat={userLocation?.lat || (region.min_lat + region.max_lat) / 2}
+                            centerLon={userLocation?.lon || (region.min_lon + region.max_lon) / 2}
+                            regionBounds={isAroundMeActive ? undefined : {
+                                minLat: region.min_lat,
+                                minLon: region.min_lon,
+                                maxLat: region.max_lat,
+                                maxLon: region.max_lon,
+                            }}
+                            domains={isAroundMeActive ? filteredMapDomains : allMapDomains}
+                            regionName={region.slug || region.denom}
+                            onMapLoad={() => setIsMapLoaded(true)}
+                            userLocation={userLocation}
+                        />
                     )}
                 </div>
 
