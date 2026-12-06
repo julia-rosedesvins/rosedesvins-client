@@ -45,6 +45,7 @@ export interface DomainProfile {
   createdAt: string;
   updatedAt: string;
   producer?: string;
+  hasActiveSubscription?: boolean;
   staticExperienceId?: string;
 }
 

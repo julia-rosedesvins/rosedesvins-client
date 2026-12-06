@@ -46,6 +46,7 @@ function mapProfileResponse(
     phone?: string | null;
     openingHours?: DomainProfile['openingHours'];
     producer?: string;
+    hasActiveSubscription?: boolean;
   };
 
   return {
@@ -74,6 +75,7 @@ function mapProfileResponse(
       createdAt: rawProfile.createdAt || '',
       updatedAt: rawProfile.updatedAt || '',
       producer: rawProfile.producer,
+      hasActiveSubscription: rawProfile.hasActiveSubscription ?? false,
     },
     location: {
       domainLatitude: data.location.domainLatitude ?? null,

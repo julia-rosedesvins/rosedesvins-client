@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import Supercluster from 'supercluster';
 import type { Domain } from '@/services/region.service';
 import { resolveImageUrl } from '@/lib/media-url';
+import { MAP_MARKER_ICON } from '@/lib/domain-profile-options';
 
 interface RegionMapProps {
   centerLat: number;
@@ -150,18 +151,29 @@ const RegionMap = forwardRef<RegionMapRef, RegionMapProps>(({ centerLat, centerL
         const domain: Domain = props.domain;
         if (!domain) return;
 
+        const subscribed = !!domain.hasActiveSubscription;
+        const markerSize = subscribed ? 80 : 40;
+        const popupOffset = subscribed ? 45 : 25;
+
         const el = document.createElement('div');
         el.className = 'wine-marker';
         el.style.cssText = `
-          width:40px;height:40px;background:#ffffff;border:2px solid #3A7E53;
-          border-radius:50%;box-shadow:0 4px 10px rgba(0,0,0,0.15);
+          width:${markerSize}px;height:${markerSize}px;
+          background:transparent;border:none;
           display:flex;align-items:center;justify-content:center;
-          overflow:hidden;cursor:pointer;`;
+          cursor:pointer;`;
 
         const img = document.createElement('img');
-        img.src = 'https://api.rosedesvins.co/v1/web/image/type-of-experience';
-        img.alt = 'wine glass';
-        img.style.cssText = 'width:22px;height:22px;object-fit:contain;';
+        img.src = MAP_MARKER_ICON;
+        img.alt = 'Marqueur domaine';
+        img.style.cssText = [
+          `width:${markerSize}px`,
+          `height:${markerSize}px`,
+          'object-fit:contain',
+          'display:block',
+          'pointer-events:none',
+          subscribed ? '' : 'filter:grayscale(1);opacity:0.85',
+        ].filter(Boolean).join(';');
         el.appendChild(img);
 
         const popup = new maplibregl.Popup({
@@ -169,7 +181,7 @@ const RegionMap = forwardRef<RegionMapRef, RegionMapProps>(({ centerLat, centerL
           className: 'custom-maplibre-popup',
           closeButton: true,
           closeOnClick: false,
-          offset: 25,
+          offset: popupOffset,
         }).setHTML(buildPopupHTML(domain));
 
         el.addEventListener('click', () => {

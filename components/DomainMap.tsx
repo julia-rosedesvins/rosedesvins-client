@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { resolveImageUrl } from '@/lib/media-url';
+import { MAP_MARKER_ICON } from '@/lib/domain-profile-options';
 
 interface DomainMapProps {
   latitude: number;
@@ -13,15 +14,32 @@ interface DomainMapProps {
   city?: string;
   codePostal?: string;
   domainImage?: string;
+  /** Active plateforme/outil subscription → 2× colored pin; otherwise greyscale */
+  hasActiveSubscription?: boolean;
 }
 
-export default function DomainMap({ latitude, longitude, domainName, address, city, codePostal, domainImage }: DomainMapProps) {
+export default function DomainMap({
+  latitude,
+  longitude,
+  domainName,
+  address,
+  city,
+  codePostal,
+  domainImage,
+  hasActiveSubscription = false,
+}: DomainMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const safeDomainImage = resolveImageUrl(domainImage);
 
   useEffect(() => {
-    if (!mapContainer.current || map.current) return;
+    if (!mapContainer.current) return;
+
+    // Tear down any previous instance so marker variant (size/grey) always refreshes
+    if (map.current) {
+      map.current.remove();
+      map.current = null;
+    }
 
     // Initialize map — Carto vector Voyager (same style as the old rasters,
     // which now watermark every PNG with "API KEY REQUIRED").
@@ -37,27 +55,33 @@ export default function DomainMap({ latitude, longitude, domainName, address, ci
     // Add zoom controls (without compass)
     map.current.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
-    // Create custom marker element
+    const markerSize = hasActiveSubscription ? 80 : 40;
+    const popupOffset = hasActiveSubscription ? 45 : 25;
+
+    // Create custom marker element (S3 pin asset — no circular wine-glass wrapper)
     const el = document.createElement('div');
     el.className = 'wine-marker';
-    el.style.width = '40px';
-    el.style.height = '40px';
-    el.style.background = '#ffffff';
-    el.style.border = '2px solid #3A7E53';
-    el.style.borderRadius = '50%';
-    el.style.boxShadow = '0 4px 10px rgba(0, 0, 0, 0.15)';
+    el.style.width = `${markerSize}px`;
+    el.style.height = `${markerSize}px`;
+    el.style.background = 'transparent';
+    el.style.border = 'none';
     el.style.display = 'flex';
     el.style.alignItems = 'center';
     el.style.justifyContent = 'center';
-    el.style.overflow = 'hidden';
     el.style.cursor = 'pointer';
 
     const img = document.createElement('img');
-    img.src = 'https://api.rosedesvins.co/v1/web/image/type-of-experience';
-    img.alt = 'wine glass';
-    img.style.width = '22px';
-    img.style.height = '22px';
+    img.src = MAP_MARKER_ICON;
+    img.alt = 'Marqueur domaine';
+    img.style.width = `${markerSize}px`;
+    img.style.height = `${markerSize}px`;
     img.style.objectFit = 'contain';
+    img.style.display = 'block';
+    img.style.pointerEvents = 'none';
+    if (!hasActiveSubscription) {
+      img.style.filter = 'grayscale(1)';
+      img.style.opacity = '0.85';
+    }
     el.appendChild(img);
 
     // Create popup HTML
@@ -100,7 +124,7 @@ export default function DomainMap({ latitude, longitude, domainName, address, ci
       className: 'custom-maplibre-popup',
       closeButton: true,
       closeOnClick: false,
-      offset: 25
+      offset: popupOffset
     }).setHTML(popupHTML);
 
     // Create and add marker
@@ -115,46 +139,42 @@ export default function DomainMap({ latitude, longitude, domainName, address, ci
         map.current = null;
       }
     };
-  }, [latitude, longitude, domainName, safeDomainImage]);
+  }, [latitude, longitude, domainName, safeDomainImage, hasActiveSubscription]);
 
   return (
     <>
-      <style>{`
+      <div ref={mapContainer} className="w-full h-[420px] rounded-xl overflow-hidden" />
+      <style jsx global>{`
         .custom-maplibre-popup .maplibregl-popup-content {
           padding: 0;
           border-radius: 12px;
-          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
           overflow: hidden;
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
         }
-        
         .custom-maplibre-popup .maplibregl-popup-close-button {
+          font-size: 20px;
+          padding: 4px 8px;
+          color: #6B7280;
+          right: 4px;
+          top: 4px;
+          z-index: 10;
+          background: rgba(255, 255, 255, 0.9);
+          border-radius: 4px;
           width: 28px;
           height: 28px;
-          font-size: 20px;
-          color: #ffffff;
-          background: #3A7E53;
-          border: 1px solid #2d6340;
-          border-radius: 50%;
-          box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
-          padding: 0;
           display: flex;
           align-items: center;
           justify-content: center;
-          right: 10px;
-          top: 10px;
+          line-height: 1;
         }
-        
         .custom-maplibre-popup .maplibregl-popup-close-button:hover {
-          color: #ffffff;
-          background: #2d6340;
+          background: white;
+          color: #111827;
         }
-        
         .custom-maplibre-popup .maplibregl-popup-tip {
           border-top-color: white;
-          border-bottom-color: white;
         }
       `}</style>
-      <div ref={mapContainer} style={{ height: '400px', width: '100%' }} />
     </>
   );
 }

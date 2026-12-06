@@ -25,6 +25,8 @@ export interface Domain {
   domainProfilePictureUrl: string | null;
   mainImage?: string | null;
   producer: 'client' | 'non-client';
+  /** Active plateforme/outil subscription — drives map marker size/color */
+  hasActiveSubscription?: boolean;
   domainPrice: number | null;
   siteUrl: string | null;
   location: string | null;
