@@ -1,6 +1,8 @@
 import { apiClient } from './admin.service';
 
 // Types for subscription management
+export type SubscriptionProductType = 'plateforme' | 'outil';
+
 export interface Subscription {
   _id: string;
   userId: {
@@ -20,6 +22,7 @@ export interface Subscription {
   startDate: string;
   endDate: string;
   isActive: boolean;
+  subscriptionType?: SubscriptionProductType;
   notes?: string;
   cancelledById?: {
     _id: string;
@@ -38,6 +41,7 @@ export interface CreateOrUpdateSubscriptionRequest {
   endDate: string;
   notes?: string;
   isActive?: boolean;
+  subscriptionType?: SubscriptionProductType;
 }
 
 export interface GetAllSubscriptionsQuery {

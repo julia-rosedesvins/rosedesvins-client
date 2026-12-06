@@ -36,6 +36,7 @@ export interface UserSubscription {
   startDate: string;
   endDate: string;
   isActive: boolean;
+  subscriptionType?: 'plateforme' | 'outil';
   notes?: string;
   adminId: {
     _id: string;

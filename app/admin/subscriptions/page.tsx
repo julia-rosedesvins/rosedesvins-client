@@ -12,8 +12,13 @@ import { Search, ChevronLeft, ChevronRight, Calendar, Users, Plus, Loader2, Edit
 import DashboardLayout from "@/components/admin/DashboardLayout"
 import { useAdmin } from '@/contexts/AdminContext'
 import { adminService, AdminUser } from '@/services/admin.service'
-import { subscriptionService, Subscription, CreateOrUpdateSubscriptionRequest } from '@/services/subscription.service'
+import { subscriptionService, Subscription, CreateOrUpdateSubscriptionRequest, SubscriptionProductType } from '@/services/subscription.service'
 import toast from 'react-hot-toast'
+
+const SUBSCRIPTION_TYPE_LABELS: Record<SubscriptionProductType, string> = {
+    plateforme: 'Plateforme',
+    outil: 'Outil',
+};
 
 export default function AdminSubscriptions() {
     const { admin, isLoading } = useAdmin();
@@ -36,13 +41,15 @@ export default function AdminSubscriptions() {
     const [formData, setFormData] = useState({
         startDate: '',
         endDate: '',
-        notes: ''
+        notes: '',
+        subscriptionType: 'outil' as SubscriptionProductType,
     });
     const [updateFormData, setUpdateFormData] = useState({
         startDate: '',
         endDate: '',
         notes: '',
-        isActive: true
+        isActive: true,
+        subscriptionType: 'outil' as SubscriptionProductType,
     });
 
     const fetchSubscriptions = async (page: number = 1, limit: number = 10, search: string = searchTerm) => {
@@ -97,7 +104,8 @@ export default function AdminSubscriptions() {
                 userId: selectedUser,
                 startDate: new Date(formData.startDate).toISOString(),
                 endDate: new Date(formData.endDate).toISOString(),
-                notes: formData.notes || undefined
+                notes: formData.notes || undefined,
+                subscriptionType: formData.subscriptionType,
             };
 
             const response = await subscriptionService.createOrUpdateSubscription(subscriptionData);
@@ -109,7 +117,7 @@ export default function AdminSubscriptions() {
             
             setIsCreateModalOpen(false);
             setSelectedUser('');
-            setFormData({ startDate: '', endDate: '', notes: '' });
+            setFormData({ startDate: '', endDate: '', notes: '', subscriptionType: 'outil' });
             fetchSubscriptions();
         } catch (error: any) {
             console.error('Error creating subscription:', error);
@@ -202,7 +210,8 @@ export default function AdminSubscriptions() {
             startDate: new Date(subscription.startDate).toISOString().split('T')[0],
             endDate: new Date(subscription.endDate).toISOString().split('T')[0],
             notes: subscription.notes || '',
-            isActive: subscription.isActive
+            isActive: subscription.isActive,
+            subscriptionType: subscription.subscriptionType ?? 'outil',
         });
         setIsUpdateModalOpen(true);
     };
@@ -225,7 +234,8 @@ export default function AdminSubscriptions() {
                 startDate: new Date(updateFormData.startDate).toISOString(),
                 endDate: new Date(updateFormData.endDate).toISOString(),
                 notes: updateFormData.notes || undefined,
-                isActive: updateFormData.isActive
+                isActive: updateFormData.isActive,
+                subscriptionType: updateFormData.subscriptionType,
             };
 
             const response = await subscriptionService.createOrUpdateSubscription(subscriptionData);
@@ -234,7 +244,7 @@ export default function AdminSubscriptions() {
             
             setIsUpdateModalOpen(false);
             setSelectedSubscription(null);
-            setUpdateFormData({ startDate: '', endDate: '', notes: '', isActive: true });
+            setUpdateFormData({ startDate: '', endDate: '', notes: '', isActive: true, subscriptionType: 'outil' });
             fetchSubscriptions();
         } catch (error: any) {
             console.error('Error updating subscription:', error);
@@ -342,6 +352,24 @@ export default function AdminSubscriptions() {
                                         onChange={(e) => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
                                     />
                                 </div>
+
+                                <div>
+                                    <Label htmlFor="subscriptionType">Type de souscription *</Label>
+                                    <Select
+                                        value={formData.subscriptionType}
+                                        onValueChange={(value: SubscriptionProductType) =>
+                                            setFormData(prev => ({ ...prev, subscriptionType: value }))
+                                        }
+                                    >
+                                        <SelectTrigger id="subscriptionType">
+                                            <SelectValue placeholder="Sélectionner un type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="plateforme">Plateforme</SelectItem>
+                                            <SelectItem value="outil">Outil</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                                 
                                 <div>
                                     <Label htmlFor="notes">Notes</Label>
@@ -418,6 +446,24 @@ export default function AdminSubscriptions() {
                                         value={updateFormData.endDate}
                                         onChange={(e) => setUpdateFormData(prev => ({ ...prev, endDate: e.target.value }))}
                                     />
+                                </div>
+
+                                <div>
+                                    <Label htmlFor="update-subscription-type">Type de souscription *</Label>
+                                    <Select
+                                        value={updateFormData.subscriptionType}
+                                        onValueChange={(value: SubscriptionProductType) =>
+                                            setUpdateFormData(prev => ({ ...prev, subscriptionType: value }))
+                                        }
+                                    >
+                                        <SelectTrigger id="update-subscription-type">
+                                            <SelectValue placeholder="Sélectionner un type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="plateforme">Plateforme</SelectItem>
+                                            <SelectItem value="outil">Outil</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 
                                 <div>
@@ -595,12 +641,16 @@ export default function AdminSubscriptions() {
                                             </span>
                                         </div>
                                         
-                                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 text-sm">
+                                        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 text-sm">
                                             <div>
                                                 <span className="font-medium">Début:</span> {formatDate(subscription.startDate)}
                                             </div>
                                             <div>
                                                 <span className="font-medium">Fin:</span> {formatDate(subscription.endDate)}
+                                            </div>
+                                            <div>
+                                                <span className="font-medium">Type:</span>{' '}
+                                                {SUBSCRIPTION_TYPE_LABELS[subscription.subscriptionType ?? 'outil']}
                                             </div>
                                             {subscription.adminId && (
                                                 <div>

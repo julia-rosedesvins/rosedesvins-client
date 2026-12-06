@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState, useEffect, useMemo } from "react";
 import { userService, DomainProfile, DomainService } from "@/services/user.service";
 import { paymentMethodsService } from "@/services/payment-methods.service";
+import { useUser } from "@/contexts/UserContext";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -76,6 +77,10 @@ interface EnhancedDomainService extends DomainService {
 }
 
 export default function UserDomainProfile() {
+    const { user } = useUser();
+    // Plateforme subscriptions cannot embed the booking widget; missing type treated as outil
+    const canEmbedWidget = user?.subscription?.subscriptionType !== 'plateforme';
+
     const resolveImageUrl = (url?: string | null): string => {
         if (!url) return '';
         if (url.startsWith('http://') || url.startsWith('https://')) return url;
@@ -775,6 +780,11 @@ export default function UserDomainProfile() {
 
     const handleCopyIframeCode = async (prestationId: string) => {
         try {
+            if (!canEmbedWidget) {
+                toast.error('Le code iframe n\'est pas disponible avec un abonnement Plateforme');
+                return;
+            }
+
             const service = services.find(s => s._id === prestationId);
 
             if (!service || !domainProfile?.userId?._id) {
@@ -1365,13 +1375,15 @@ export default function UserDomainProfile() {
                                                                 <Edit className="h-3 w-3 sm:mr-1" />
                                                                 <span className="hidden sm:inline">Editer</span>
                                                             </Button>
-                                                            <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-800 text-xs px-2 py-1 sm:px-3 sm:py-2" onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleCopyIframeCode(prestation.id);
-                                                            }}>
-                                                                <Code className="h-3 w-3 sm:mr-1" />
-                                                                <span className="hidden sm:inline">Code</span>
-                                                            </Button>
+                                                            {canEmbedWidget && (
+                                                                <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-800 text-xs px-2 py-1 sm:px-3 sm:py-2" onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    handleCopyIframeCode(prestation.id);
+                                                                }}>
+                                                                    <Code className="h-3 w-3 sm:mr-1" />
+                                                                    <span className="hidden sm:inline">Code</span>
+                                                                </Button>
+                                                            )}
                                                             <div className="flex items-center space-x-1 sm:space-x-2" onClick={(e) => e.stopPropagation()}>
                                                                 <Switch
                                                                     checked={prestation.active}
