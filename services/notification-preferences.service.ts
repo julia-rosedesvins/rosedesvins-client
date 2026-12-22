@@ -6,6 +6,8 @@ export interface NotificationPreferencesData {
   userId?: string;
   customerNotificationBefore: string;
   providerNotificationBefore: string;
+  customerSmsNotificationBefore?: string;
+  providerSmsNotificationBefore?: string;
   bookingAdvanceLimit: string;
   emailNotificationsEnabled?: boolean;
   smsNotificationsEnabled?: boolean;
@@ -15,6 +17,8 @@ export interface NotificationPreferencesData {
   labels?: {
     customerNotificationBefore: string;
     providerNotificationBefore: string;
+    customerSmsNotificationBefore?: string;
+    providerSmsNotificationBefore?: string;
     bookingAdvanceLimit: string;
   };
 }
@@ -22,6 +26,8 @@ export interface NotificationPreferencesData {
 export interface CreateOrUpdateNotificationPreferencesRequest {
   customerNotificationBefore?: string;
   providerNotificationBefore?: string;
+  customerSmsNotificationBefore?: string;
+  providerSmsNotificationBefore?: string;
   bookingAdvanceLimit?: string;
   emailNotificationsEnabled?: boolean;
   smsNotificationsEnabled?: boolean;

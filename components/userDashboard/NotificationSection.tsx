@@ -13,19 +13,72 @@ import {
   CreateOrUpdateNotificationPreferencesRequest
 } from "@/services/notification-preferences.service";
 
+const TIMING_OPTIONS = [
+  { value: NOTIFICATION_OPTIONS.ONE_HOUR, label: '1 heure' },
+  { value: NOTIFICATION_OPTIONS.TWO_HOURS, label: '2 heures' },
+  { value: NOTIFICATION_OPTIONS.DAY_BEFORE, label: 'La veille' },
+  { value: NOTIFICATION_OPTIONS.NEVER, label: 'Jamais' },
+] as const;
+
+const DEFAULT_PREFERENCES: CreateOrUpdateNotificationPreferencesRequest = {
+  // Backend: customer* = guest, provider* = domain owner
+  customerNotificationBefore: NOTIFICATION_OPTIONS.DAY_BEFORE,
+  providerNotificationBefore: NOTIFICATION_OPTIONS.TWO_HOURS,
+  customerSmsNotificationBefore: NOTIFICATION_OPTIONS.NEVER,
+  providerSmsNotificationBefore: NOTIFICATION_OPTIONS.NEVER,
+  bookingAdvanceLimit: NOTIFICATION_OPTIONS.LAST_MINUTE,
+};
+
+type TimingField =
+  | 'customerNotificationBefore'
+  | 'providerNotificationBefore'
+  | 'customerSmsNotificationBefore'
+  | 'providerSmsNotificationBefore';
+
+function TimingOptionGrid({
+  field,
+  idPrefix,
+  value,
+  onChange,
+}: {
+  field: TimingField;
+  idPrefix: string;
+  value: string | undefined;
+  onChange: (field: TimingField, value: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4">
+      {TIMING_OPTIONS.map((opt) => {
+        const id = `${idPrefix}-${opt.value}`;
+        return (
+          <div
+            key={id}
+            className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors"
+          >
+            <Checkbox
+              id={id}
+              checked={value === opt.value}
+              onCheckedChange={() => onChange(field, opt.value)}
+              className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
+            />
+            <Label htmlFor={id} className="text-sm lg:text-base font-medium cursor-pointer">
+              {opt.label}
+            </Label>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export const NotificationSection = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
 
-  // State for notification preferences
-  const [preferences, setPreferences] = useState<CreateOrUpdateNotificationPreferencesRequest>({
-    customerNotificationBefore: NOTIFICATION_OPTIONS.DAY_BEFORE,
-    providerNotificationBefore: NOTIFICATION_OPTIONS.TWO_HOURS,
-    bookingAdvanceLimit: NOTIFICATION_OPTIONS.LAST_MINUTE,
-  });
+  const [preferences, setPreferences] =
+    useState<CreateOrUpdateNotificationPreferencesRequest>(DEFAULT_PREFERENCES);
 
-  // Load notification preferences on component mount
   useEffect(() => {
     loadNotificationPreferences();
   }, []);
@@ -34,34 +87,29 @@ export const NotificationSection = () => {
     setIsLoading(true);
     try {
       const response = await notificationPreferencesService.getNotificationPreferences();
-      
+
       if (response.data) {
-        // Validate and set preferences with fallbacks
         setPreferences({
-          customerNotificationBefore: response.data.customerNotificationBefore || NOTIFICATION_OPTIONS.DAY_BEFORE,
-          providerNotificationBefore: response.data.providerNotificationBefore || NOTIFICATION_OPTIONS.TWO_HOURS,
-          bookingAdvanceLimit: response.data.bookingAdvanceLimit || NOTIFICATION_OPTIONS.LAST_MINUTE,
+          customerNotificationBefore:
+            response.data.customerNotificationBefore || NOTIFICATION_OPTIONS.DAY_BEFORE,
+          providerNotificationBefore:
+            response.data.providerNotificationBefore || NOTIFICATION_OPTIONS.TWO_HOURS,
+          customerSmsNotificationBefore:
+            response.data.customerSmsNotificationBefore || NOTIFICATION_OPTIONS.NEVER,
+          providerSmsNotificationBefore:
+            response.data.providerSmsNotificationBefore || NOTIFICATION_OPTIONS.NEVER,
+          bookingAdvanceLimit:
+            response.data.bookingAdvanceLimit || NOTIFICATION_OPTIONS.LAST_MINUTE,
         });
         setHasChanges(false);
       } else {
-        console.log('ℹ️ No notification preferences found, using defaults');
-        // Set defaults explicitly
-        setPreferences({
-          customerNotificationBefore: NOTIFICATION_OPTIONS.DAY_BEFORE,
-          providerNotificationBefore: NOTIFICATION_OPTIONS.TWO_HOURS,
-          bookingAdvanceLimit: NOTIFICATION_OPTIONS.LAST_MINUTE,
-        });
+        setPreferences(DEFAULT_PREFERENCES);
         setHasChanges(false);
       }
     } catch (error) {
       console.error('❌ Failed to load notification preferences:', error);
       toast.error('Erreur lors du chargement des préférences');
-      // Set defaults on error to prevent undefined state
-      setPreferences({
-        customerNotificationBefore: NOTIFICATION_OPTIONS.DAY_BEFORE,
-        providerNotificationBefore: NOTIFICATION_OPTIONS.TWO_HOURS,
-        bookingAdvanceLimit: NOTIFICATION_OPTIONS.LAST_MINUTE,
-      });
+      setPreferences(DEFAULT_PREFERENCES);
     } finally {
       setIsLoading(false);
     }
@@ -70,8 +118,7 @@ export const NotificationSection = () => {
   const saveNotificationPreferences = async () => {
     setIsSaving(true);
     try {
-      const response = await notificationPreferencesService.createOrUpdateNotificationPreferences(preferences);
-      
+      await notificationPreferencesService.createOrUpdateNotificationPreferences(preferences);
       toast.success('Préférences de notification sauvegardées avec succès');
       setHasChanges(false);
     } catch (error: any) {
@@ -82,164 +129,88 @@ export const NotificationSection = () => {
     }
   };
 
-  const handlePreferenceChange = (field: keyof typeof preferences, value: string | boolean) => {
-    setPreferences(prev => ({
+  const handlePreferenceChange = (field: TimingField, value: string) => {
+    setPreferences((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
     setHasChanges(true);
   };
+
   return (
     <Card className="mb-6 lg:mb-8 relative shadow-sm border-0 bg-white ring-1 ring-gray-200 hover:ring-gray-300 transition-all duration-200">
       <CardHeader className="pb-4">
-        <CardTitle className="text-xl lg:text-2xl font-semibold text-gray-900">Préférences de notification</CardTitle>
+        <CardTitle className="text-xl lg:text-2xl font-semibold text-gray-900">
+          Préférences de notification
+        </CardTitle>
         <p className="text-gray-600 text-sm lg:text-base leading-relaxed mt-1">
-          Choisissez quand les e-mails de rappel sont envoyés automatiquement avant les réservations.
+          Choisissez quand les rappels e-mail et SMS sont envoyés automatiquement avant les
+          réservations. Vous pouvez activer l&apos;un, l&apos;autre, ou les deux.
         </p>
       </CardHeader>
-      <CardContent className="pt-2 space-y-6 lg:space-y-8">        
+      <CardContent className="pt-2 space-y-6 lg:space-y-8">
         <div className="space-y-6 lg:space-y-8">
-          {/* Customer Notification Section */}
+          {/* Provider email — vous */}
           <div className="space-y-4">
             <Label className="text-base lg:text-lg font-semibold text-gray-800">
               Quand souhaitez-vous recevoir un e-mail de rappel avant la réservation ?
             </Label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4">
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="client-1hour" 
-                  checked={preferences.customerNotificationBefore === NOTIFICATION_OPTIONS.ONE_HOUR}
-                  onCheckedChange={() => handlePreferenceChange('customerNotificationBefore', NOTIFICATION_OPTIONS.ONE_HOUR)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="client-1hour" className="text-sm lg:text-base font-medium cursor-pointer">1 heure</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="client-2hours" 
-                  checked={preferences.customerNotificationBefore === NOTIFICATION_OPTIONS.TWO_HOURS}
-                  onCheckedChange={() => handlePreferenceChange('customerNotificationBefore', NOTIFICATION_OPTIONS.TWO_HOURS)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="client-2hours" className="text-sm lg:text-base font-medium cursor-pointer">2 heures</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="client-veille" 
-                  checked={preferences.customerNotificationBefore === NOTIFICATION_OPTIONS.DAY_BEFORE}
-                  onCheckedChange={() => handlePreferenceChange('customerNotificationBefore', NOTIFICATION_OPTIONS.DAY_BEFORE)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="client-veille" className="text-sm lg:text-base font-medium cursor-pointer">La veille</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="client-jamais" 
-                  checked={preferences.customerNotificationBefore === NOTIFICATION_OPTIONS.NEVER}
-                  onCheckedChange={() => handlePreferenceChange('customerNotificationBefore', NOTIFICATION_OPTIONS.NEVER)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="client-jamais" className="text-sm lg:text-base font-medium cursor-pointer">Jamais</Label>
-              </div>
-            </div>
+            <TimingOptionGrid
+              field="providerNotificationBefore"
+              idPrefix="provider-email"
+              value={preferences.providerNotificationBefore}
+              onChange={handlePreferenceChange}
+            />
           </div>
 
-          {/* Provider Notification Section */}
+          {/* Customer email — le client */}
           <div className="space-y-4">
             <Label className="text-base lg:text-lg font-semibold text-gray-800">
               Quand souhaitez-vous que le client reçoive un e-mail de rappel avant la réservation ?
             </Label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4">
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="owner-1hour" 
-                  checked={preferences.providerNotificationBefore === NOTIFICATION_OPTIONS.ONE_HOUR}
-                  onCheckedChange={() => handlePreferenceChange('providerNotificationBefore', NOTIFICATION_OPTIONS.ONE_HOUR)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="owner-1hour" className="text-sm lg:text-base font-medium cursor-pointer">1 heure</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="owner-2hours" 
-                  checked={preferences.providerNotificationBefore === NOTIFICATION_OPTIONS.TWO_HOURS}
-                  onCheckedChange={() => handlePreferenceChange('providerNotificationBefore', NOTIFICATION_OPTIONS.TWO_HOURS)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="owner-2hours" className="text-sm lg:text-base font-medium cursor-pointer">2 heures</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="owner-veille" 
-                  checked={preferences.providerNotificationBefore === NOTIFICATION_OPTIONS.DAY_BEFORE}
-                  onCheckedChange={() => handlePreferenceChange('providerNotificationBefore', NOTIFICATION_OPTIONS.DAY_BEFORE)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="owner-veille" className="text-sm lg:text-base font-medium cursor-pointer">La veille</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="owner-jamais" 
-                  checked={preferences.providerNotificationBefore === NOTIFICATION_OPTIONS.NEVER}
-                  onCheckedChange={() => handlePreferenceChange('providerNotificationBefore', NOTIFICATION_OPTIONS.NEVER)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="owner-jamais" className="text-sm lg:text-base font-medium cursor-pointer">Jamais</Label>
-              </div>
-            </div>
+            <TimingOptionGrid
+              field="customerNotificationBefore"
+              idPrefix="customer-email"
+              value={preferences.customerNotificationBefore}
+              onChange={handlePreferenceChange}
+            />
           </div>
 
-          {/* Booking Advance Limit Section — TEMPORARILY HIDDEN (feature disabled)
-          <div className="space-y-4 pt-4 border-t border-gray-200">
-            <Label className="text-base lg:text-lg font-semibold text-gray-800 block">
-              Restrictions de réservation
-            </Label>
+          <div className="pt-2 border-t border-gray-200" />
+
+          {/* Provider SMS — vous */}
+          <div className="space-y-4">
             <Label className="text-base lg:text-lg font-semibold text-gray-800">
-              Jusqu'à quand un client peut-il réserver avant le début de l'expérience ?
+              Quand souhaitez-vous recevoir un SMS de rappel avant la réservation ?
             </Label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4">
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="reservation-1hour" 
-                  checked={preferences.bookingAdvanceLimit === NOTIFICATION_OPTIONS.ONE_HOUR}
-                  onCheckedChange={() => handlePreferenceChange('bookingAdvanceLimit', NOTIFICATION_OPTIONS.ONE_HOUR)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="reservation-1hour" className="text-sm lg:text-base font-medium cursor-pointer">1 heure</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="reservation-2hours" 
-                  checked={preferences.bookingAdvanceLimit === NOTIFICATION_OPTIONS.TWO_HOURS}
-                  onCheckedChange={() => handlePreferenceChange('bookingAdvanceLimit', NOTIFICATION_OPTIONS.TWO_HOURS)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="reservation-2hours" className="text-sm lg:text-base font-medium cursor-pointer">2 heures</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="reservation-veille" 
-                  checked={preferences.bookingAdvanceLimit === NOTIFICATION_OPTIONS.DAY_BEFORE}
-                  onCheckedChange={() => handlePreferenceChange('bookingAdvanceLimit', NOTIFICATION_OPTIONS.DAY_BEFORE)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="reservation-veille" className="text-sm lg:text-base font-medium cursor-pointer">La veille</Label>
-              </div>
-              <div className="flex items-center space-x-3 p-3 rounded-lg bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                <Checkbox 
-                  id="reservation-derniere" 
-                  checked={preferences.bookingAdvanceLimit === NOTIFICATION_OPTIONS.LAST_MINUTE}
-                  onCheckedChange={() => handlePreferenceChange('bookingAdvanceLimit', NOTIFICATION_OPTIONS.LAST_MINUTE)}
-                  className="data-[state=checked]:bg-[#3A7B59] data-[state=checked]:border-[#3A7B59]"
-                />
-                <Label htmlFor="reservation-derniere" className="text-sm lg:text-base font-medium cursor-pointer">Dernière minute</Label>
-              </div>
-            </div>
+            <p className="text-xs text-gray-500">
+              Envoyé au numéro de téléphone de votre compte domaine.
+            </p>
+            <TimingOptionGrid
+              field="providerSmsNotificationBefore"
+              idPrefix="provider-sms"
+              value={preferences.providerSmsNotificationBefore}
+              onChange={handlePreferenceChange}
+            />
           </div>
-          */}
+
+          {/* Customer SMS — le client */}
+          <div className="space-y-4">
+            <Label className="text-base lg:text-lg font-semibold text-gray-800">
+              Quand souhaitez-vous que le client reçoive un SMS de rappel avant la réservation ?
+            </Label>
+            <p className="text-xs text-gray-500">
+              Envoyé au numéro renseigné lors de la réservation. « Jamais » = SMS désactivé.
+            </p>
+            <TimingOptionGrid
+              field="customerSmsNotificationBefore"
+              idPrefix="customer-sms"
+              value={preferences.customerSmsNotificationBefore}
+              onChange={handlePreferenceChange}
+            />
+          </div>
         </div>
 
-        {/* Save Button */}
         <div className="mt-8 flex justify-end">
           <Button
             onClick={saveNotificationPreferences}
@@ -260,7 +231,6 @@ export const NotificationSection = () => {
           </Button>
         </div>
 
-        {/* Loading Overlay */}
         {isLoading && (
           <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center rounded-lg">
             <div className="flex items-center gap-3 text-[#3A7B59] bg-white px-6 py-3 rounded-lg shadow-lg">
