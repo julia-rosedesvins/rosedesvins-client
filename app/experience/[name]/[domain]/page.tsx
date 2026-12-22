@@ -107,7 +107,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const domainSlug = profile?.slug || domain;
 
   return buildPageMetadata({
-    title: `${displayName} - ${regionName}`,
+    title: `${displayName} : Réserver dégustations et expériences`,
     description,
     path: `/experience/${regionSlug}/${domainSlug}`,
     ogImage: resolveImageUrl(profile?.domainProfilePictureUrl) || undefined,

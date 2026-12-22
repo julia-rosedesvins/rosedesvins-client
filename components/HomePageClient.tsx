@@ -7,6 +7,7 @@ import HeroSection from "@/components/HeroSection"
 import LandingPageLayout from "@/components/LandingPageLayout"
 import NewsletterSection from "@/components/NewsletterSection"
 import RegionSection from "@/components/RegionSection"
+import VigneronDuMoisSection from "@/components/VigneronDuMoisSection"
 import type { BlogPostSummary } from "@/lib/wordpress/types"
 
 interface HomePageClientProps {
@@ -18,6 +19,7 @@ export default function HomePageClient({ blogPosts }: HomePageClientProps) {
     <LandingPageLayout>
       <HeroSection />
       <RegionSection />
+      <VigneronDuMoisSection />
       <ExperiencesSection />
       {/* <GiftCardSection /> */}
       <BlogSection posts={blogPosts} />

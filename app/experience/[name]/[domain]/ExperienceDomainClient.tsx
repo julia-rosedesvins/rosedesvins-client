@@ -13,7 +13,7 @@ import { toCssImageUrl } from "@/lib/media-url";
 import { bookingPath, getServiceSlug } from "@/lib/booking-slugs";
 import dynamic from "next/dynamic";
 
-// Dynamically import the map component to avoid SSR issues
+// MapLibre must only load in the browser (no SSR of maplibre-gl)
 const DomainMap = dynamic(() => import('@/components/DomainMap'), {
     ssr: false,
     loading: () => <div className="w-full h-96 bg-gray-200 flex items-center justify-center rounded-lg">Chargement de la carte...</div>
@@ -384,7 +384,9 @@ export default function ExperienceDomainClient({
                 {/* Experiences Section */}
                 {domainProfile.services && domainProfile.services.length > 0 && (
                     <section className="mb-12">
-                        <h2 className="text-2xl font-bold text-gray-800 mb-8">Les expériences à découvrir</h2>
+                        <h2 className="text-2xl font-bold text-gray-800 mb-8">
+                            {domainProfile.domainName} : Réserver dégustations et expériences
+                        </h2>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {domainProfile.services
