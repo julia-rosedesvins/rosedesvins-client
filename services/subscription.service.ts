@@ -53,6 +53,7 @@ export interface GetAllSubscriptionsQuery {
   dateFrom?: string;
   dateTo?: string;
   search?: string;
+  subscriptionType?: SubscriptionProductType;
 }
 
 export interface PaginatedSubscriptionsResponse {
@@ -101,6 +102,7 @@ class SubscriptionService {
       if (query.dateFrom) params.append('dateFrom', query.dateFrom);
       if (query.dateTo) params.append('dateTo', query.dateTo);
       if (query.search) params.append('search', query.search);
+      if (query.subscriptionType) params.append('subscriptionType', query.subscriptionType);
 
       const response = await apiClient.get(`/subscription/admin/all?${params.toString()}`);
       return response.data;

@@ -63,7 +63,10 @@ export default async function RegionPage({ params, searchParams }: PageProps) {
   const { page: pageParam } = await searchParams;
   const initialPage = parsePageParam(pageParam);
   const regionName = decodeRouteParam(name);
-  const data = await fetchRegionByName(regionName, initialPage, 5);
+  const [data, mapData] = await Promise.all([
+    fetchRegionByName(regionName, initialPage, 5),
+    fetchRegionByName(regionName, 1, 1000),
+  ]);
 
   // Old-style links (raw region name, percent-encoded, or a non-canonical slug)
   // permanently redirect to the canonical slug URL.
@@ -79,6 +82,9 @@ export default async function RegionPage({ params, searchParams }: PageProps) {
 
   const initialRegion = (data?.region as Region | null) ?? null;
   const initialDomains = (data?.domains as Domain[]) ?? [];
+  const initialMapDomains = ((mapData?.domains as Domain[]) ?? []).length
+    ? (mapData?.domains as Domain[])
+    : initialDomains;
   const initialTotalPages = data?.totalPages ?? 0;
 
     return (
@@ -105,6 +111,7 @@ export default async function RegionPage({ params, searchParams }: PageProps) {
           regionName={regionName}
           initialRegion={initialRegion}
           initialDomains={initialDomains}
+          initialMapDomains={initialMapDomains}
           initialTotalPages={initialTotalPages}
           initialPage={initialPage}
         />

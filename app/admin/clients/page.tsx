@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Search, ChevronLeft, ChevronRight, Mail, UserCheck, Clock, UserX, Loader2, CheckCircle, XCircle, Pencil, Trash2, LogIn } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import DashboardLayout from "@/components/admin/DashboardLayout"
 import { useAdmin } from '@/contexts/AdminContext'
 import { newsletterService, NewsletterSubscription } from '@/services/newsletter.service'
@@ -353,6 +354,7 @@ export default function AdminClients() {
                                 <th className="text-left py-3 px-4 font-medium text-gray-900">Prénom</th>
                                 <th className="text-left py-3 px-4 font-medium text-gray-900">Nom</th>
                                 <th className="text-left py-3 px-4 font-medium text-gray-900">Domaine</th>
+                                <th className="text-left py-3 px-4 font-medium text-gray-900">Type</th>
                                 <th className="text-left py-3 px-4 font-medium text-gray-900">Date de création</th>
                                 <th className="text-center py-3 px-4 font-medium text-gray-900">Actions</th>
                             </>
@@ -384,6 +386,15 @@ export default function AdminClients() {
                                 <td className="py-3 px-4 text-gray-600">{user.firstName}</td>
                                 <td className="py-3 px-4 text-gray-600">{user.lastName}</td>
                                 <td className="py-3 px-4 text-gray-600">{user.domainName || '-'}</td>
+                                <td className="py-3 px-4">
+                                    {user.subscriptionType === 'plateforme' ? (
+                                        <Badge className="bg-blue-600 hover:bg-blue-600 text-white">Plateforme</Badge>
+                                    ) : user.subscriptionType === 'outil' ? (
+                                        <Badge className="bg-[#3A7B59] hover:bg-[#3A7B59] text-white">Outil</Badge>
+                                    ) : (
+                                        <span className="text-gray-400">—</span>
+                                    )}
+                                </td>
                                 <td className="py-3 px-4 text-gray-600">
                                     {user.createdAt ? new Date(user.createdAt).toLocaleDateString('fr-FR', {
                                         day: '2-digit',

@@ -34,6 +34,8 @@ export interface AdminUser {
   updatedAt?: string;
   lastLoginAt?: string;
   firstLoginAt?: string;
+  subscriptionType?: 'plateforme' | 'outil' | null;
+  subscriptionActive?: boolean;
 }
 
 export interface PaginationQuery {
@@ -135,6 +137,10 @@ export interface AdminAnalyticsData {
   totalRejectedUsers: number;
   totalActiveSubscriptions: number;
   totalExpiredSubscriptions: number;
+  totalActivePlateformeSubscriptions: number;
+  totalActiveOutilSubscriptions: number;
+  totalExpiredPlateformeSubscriptions: number;
+  totalExpiredOutilSubscriptions: number;
   totalOpenSupportTickets: number;
 }
 

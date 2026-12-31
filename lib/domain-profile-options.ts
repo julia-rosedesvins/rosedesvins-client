@@ -128,6 +128,8 @@ export const COULEUR_DROP_IMAGES: Record<(typeof COULEURS_OPTIONS)[number], stri
 };
 
 export const MAP_MARKER_ICON = `${S3_ASSETS_BASE}/assets/map/marker.png`;
+/** Previous circular map pin used for listings that do not have a client profile. */
+export const WINE_GLASS_MAP_ICON = 'https://api.rosedesvins.co/v1/web/image/type-of-experience';
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   'bank card': 'Carte bancaire',

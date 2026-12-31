@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { resolveImageUrl } from '@/lib/media-url';
-import { MAP_MARKER_ICON } from '@/lib/domain-profile-options';
+import { createDomainMarkerElement } from '@/lib/map-markers';
 
 interface DomainMapProps {
   latitude: number;
@@ -14,7 +14,9 @@ interface DomainMapProps {
   city?: string;
   codePostal?: string;
   domainImage?: string;
-  /** Active plateforme/outil subscription → 2× colored pin; otherwise greyscale */
+  /** Client domain profile vs static listing without a profile */
+  producer?: string | null;
+  /** Active plateforme/outil subscription → colored pin */
   hasActiveSubscription?: boolean;
 }
 
@@ -26,6 +28,7 @@ export default function DomainMap({
   city,
   codePostal,
   domainImage,
+  producer,
   hasActiveSubscription = false,
 }: DomainMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -55,34 +58,10 @@ export default function DomainMap({
     // Add zoom controls (without compass)
     map.current.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
-    const markerSize = hasActiveSubscription ? 80 : 40;
-    const popupOffset = hasActiveSubscription ? 45 : 25;
-
-    // Create custom marker element (S3 pin asset — no circular wine-glass wrapper)
-    const el = document.createElement('div');
-    el.className = 'wine-marker';
-    el.style.width = `${markerSize}px`;
-    el.style.height = `${markerSize}px`;
-    el.style.background = 'transparent';
-    el.style.border = 'none';
-    el.style.display = 'flex';
-    el.style.alignItems = 'center';
-    el.style.justifyContent = 'center';
-    el.style.cursor = 'pointer';
-
-    const img = document.createElement('img');
-    img.src = MAP_MARKER_ICON;
-    img.alt = 'Marqueur domaine';
-    img.style.width = `${markerSize}px`;
-    img.style.height = `${markerSize}px`;
-    img.style.objectFit = 'contain';
-    img.style.display = 'block';
-    img.style.pointerEvents = 'none';
-    if (!hasActiveSubscription) {
-      img.style.filter = 'grayscale(1)';
-      img.style.opacity = '0.85';
-    }
-    el.appendChild(img);
+    const { element: el, popupOffset } = createDomainMarkerElement({
+      producer,
+      hasActiveSubscription,
+    });
 
     // Create popup HTML
     const popupHTML = `
@@ -139,7 +118,7 @@ export default function DomainMap({
         map.current = null;
       }
     };
-  }, [latitude, longitude, domainName, safeDomainImage, hasActiveSubscription]);
+  }, [latitude, longitude, domainName, safeDomainImage, producer, hasActiveSubscription]);
 
   return (
     <>

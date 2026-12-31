@@ -27,6 +27,7 @@ export default function AdminSubscriptions() {
     const [loading, setLoading] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+    const [typeFilter, setTypeFilter] = useState<'all' | SubscriptionProductType>('all');
     const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'expiring_soon' | 'expiring_late'>('newest');
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
@@ -58,6 +59,9 @@ export default function AdminSubscriptions() {
             const query: any = { page, limit, sortBy: sortOrder };
             if (statusFilter !== 'all') {
                 query.status = statusFilter;
+            }
+            if (typeFilter !== 'all') {
+                query.subscriptionType = typeFilter;
             }
             if (dateFrom) query.dateFrom = dateFrom;
             if (dateTo) query.dateTo = dateTo;
@@ -263,7 +267,7 @@ export default function AdminSubscriptions() {
 
     useEffect(() => {
         fetchSubscriptions(1, 10, '');
-    }, [statusFilter, sortOrder, dateFrom, dateTo]);
+    }, [statusFilter, typeFilter, sortOrder, dateFrom, dateTo]);
 
     // Debounced server-side search
     useEffect(() => {
@@ -538,6 +542,18 @@ export default function AdminSubscriptions() {
                                     </SelectContent>
                                 </Select>
                             </div>
+                            <div className="lg:w-48">
+                                <Select value={typeFilter} onValueChange={(value: 'all' | SubscriptionProductType) => setTypeFilter(value)}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Filtrer par type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Tous les types</SelectItem>
+                                        <SelectItem value="plateforme">Plateforme</SelectItem>
+                                        <SelectItem value="outil">Outil</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                             <div className="lg:w-56">
                                 <Select value={sortOrder} onValueChange={(value: any) => setSortOrder(value)}>
                                     <SelectTrigger>
@@ -623,6 +639,15 @@ export default function AdminSubscriptions() {
                                                 )}
                                             </div>
                                             <div className="flex items-center gap-2">
+                                                <Badge
+                                                    className={
+                                                        (subscription.subscriptionType ?? 'outil') === 'plateforme'
+                                                            ? 'bg-blue-600 hover:bg-blue-600 text-white'
+                                                            : 'bg-[#3A7B59] hover:bg-[#3A7B59] text-white'
+                                                    }
+                                                >
+                                                    {SUBSCRIPTION_TYPE_LABELS[subscription.subscriptionType ?? 'outil']}
+                                                </Badge>
                                                 {getStatusBadge(subscription)}
                                                 <Button
                                                     variant="outline"
@@ -641,16 +666,12 @@ export default function AdminSubscriptions() {
                                             </span>
                                         </div>
                                         
-                                        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 text-sm">
+                                        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 text-sm">
                                             <div>
                                                 <span className="font-medium">Début:</span> {formatDate(subscription.startDate)}
                                             </div>
                                             <div>
                                                 <span className="font-medium">Fin:</span> {formatDate(subscription.endDate)}
-                                            </div>
-                                            <div>
-                                                <span className="font-medium">Type:</span>{' '}
-                                                {SUBSCRIPTION_TYPE_LABELS[subscription.subscriptionType ?? 'outil']}
                                             </div>
                                             {subscription.adminId && (
                                                 <div>

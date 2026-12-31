@@ -6,7 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import Supercluster from 'supercluster';
 import type { Domain } from '@/services/region.service';
 import { resolveImageUrl } from '@/lib/media-url';
-import { MAP_MARKER_ICON } from '@/lib/domain-profile-options';
+import { createDomainMarkerElement } from '@/lib/map-markers';
 
 interface RegionMapProps {
   centerLat: number;
@@ -107,11 +107,10 @@ const RegionMap = forwardRef<RegionMapRef, RegionMapProps>(({ centerLat, centerL
     markersRef.current.clear();
 
     const mapInst = map.current;
-    const zoom = Math.floor(mapInst.getZoom());
-    const bounds = mapInst.getBounds();
-    const bbox: [number, number, number, number] = [
-      bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth(),
-    ];
+    const zoom = Math.max(0, Math.floor(mapInst.getZoom()));
+    // Query the whole world so a stale/partial viewport cannot hide region listings.
+    // Clustering still follows the current zoom level.
+    const bbox: [number, number, number, number] = [-180, -85, 180, 85];
 
     const clusters = superclusterRef.current.getClusters(bbox, zoom);
 
@@ -151,30 +150,10 @@ const RegionMap = forwardRef<RegionMapRef, RegionMapProps>(({ centerLat, centerL
         const domain: Domain = props.domain;
         if (!domain) return;
 
-        const subscribed = !!domain.hasActiveSubscription;
-        const markerSize = subscribed ? 80 : 40;
-        const popupOffset = subscribed ? 45 : 25;
-
-        const el = document.createElement('div');
-        el.className = 'wine-marker';
-        el.style.cssText = `
-          width:${markerSize}px;height:${markerSize}px;
-          background:transparent;border:none;
-          display:flex;align-items:center;justify-content:center;
-          cursor:pointer;`;
-
-        const img = document.createElement('img');
-        img.src = MAP_MARKER_ICON;
-        img.alt = 'Marqueur domaine';
-        img.style.cssText = [
-          `width:${markerSize}px`,
-          `height:${markerSize}px`,
-          'object-fit:contain',
-          'display:block',
-          'pointer-events:none',
-          subscribed ? '' : 'filter:grayscale(1);opacity:0.85',
-        ].filter(Boolean).join(';');
-        el.appendChild(img);
+        const { element: el, popupOffset } = createDomainMarkerElement({
+          producer: domain.producer,
+          hasActiveSubscription: domain.hasActiveSubscription,
+        });
 
         const popup = new maplibregl.Popup({
           maxWidth: '300px',
@@ -357,8 +336,11 @@ const RegionMap = forwardRef<RegionMapRef, RegionMapProps>(({ centerLat, centerL
     // Remove old user location marker
     if (userMarkerRef.current) { userMarkerRef.current.remove(); userMarkerRef.current = null; }
 
+    let cancelled = false;
     const setup = () => {
-      if (!map.current) return;
+      if (cancelled || !map.current) return;
+
+      map.current.resize();
 
       // Fit bounds to the full wine region, plus any domain markers
       const bounds = new maplibregl.LngLatBounds();
@@ -379,6 +361,9 @@ const RegionMap = forwardRef<RegionMapRef, RegionMapProps>(({ centerLat, centerL
 
       // Initial render of clusters
       renderClusters();
+      map.current.once('idle', () => {
+        if (!cancelled) renderClusters();
+      });
 
       // Add user location marker
       if (userLocation && map.current) {
@@ -401,12 +386,18 @@ const RegionMap = forwardRef<RegionMapRef, RegionMapProps>(({ centerLat, centerL
       map.current.once('load', setup);
     }
 
-    // Re-render clusters whenever the user moves / zooms
-    const onMove = () => renderClusters();
-    map.current.on('move', onMove);
+    // Re-render clusters whenever zoom or map size changes
+    const onViewChange = () => renderClusters();
+    map.current.on('zoomend', onViewChange);
+    map.current.on('moveend', onViewChange);
+    map.current.on('resize', onViewChange);
 
     return () => {
-      map.current?.off('move', onMove);
+      cancelled = true;
+      map.current?.off('load', setup);
+      map.current?.off('zoomend', onViewChange);
+      map.current?.off('moveend', onViewChange);
+      map.current?.off('resize', onViewChange);
     };
   }, [domains, centerLat, centerLon, regionBounds, onMapLoad, userLocation, regionName, renderClusters]);
 

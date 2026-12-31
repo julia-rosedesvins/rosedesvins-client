@@ -725,7 +725,7 @@ export default function ExperienceDomainClient({
                         {location.domainLatitude != null && location.domainLongitude != null && (
                             <div className="overflow-hidden rounded-xl border border-gray-100 shadow-sm relative z-0 mb-4">
                                 <DomainMap
-                                    key={`domain-map-${domainProfile._id}-${domainProfile.hasActiveSubscription ? 'sub' : 'grey'}`}
+                                    key={`domain-map-${domainProfile._id}-${domainProfile.producer || 'unknown'}-${domainProfile.hasActiveSubscription ? 'sub' : 'plain'}`}
                                     latitude={location.domainLatitude}
                                     longitude={location.domainLongitude}
                                     domainName={domainProfile.domainName}
@@ -733,6 +733,7 @@ export default function ExperienceDomainClient({
                                     city={location.city || undefined}
                                     codePostal={location.codePostal || undefined}
                                     domainImage={domainProfile.domainProfilePictureUrl || undefined}
+                                    producer={domainProfile.producer}
                                     hasActiveSubscription={!!domainProfile.hasActiveSubscription}
                                 />
                             </div>

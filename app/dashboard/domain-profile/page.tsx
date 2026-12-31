@@ -730,6 +730,7 @@ export default function UserDomainProfile() {
             pricePerChild: service.pricePerChild ?? 0,
             priceTiersEnabled: service.priceTiersEnabled === true,
             priceTiers: service.priceTiers || [],
+            visibleOnPlatform: service.visibleOnPlatform !== false,
         };
 
         setEditingPrestation(enhancedPrestation);
@@ -796,7 +797,7 @@ export default function UserDomainProfile() {
                 visibleOnPlatform:
                     updatedService.visibleOnPlatform !== undefined
                         ? updatedService.visibleOnPlatform
-                        : true,
+                        : services[serviceIndex].visibleOnPlatform !== false,
             };
 
             console.log('Update service data with category:', updateData);
@@ -1482,6 +1483,25 @@ export default function UserDomainProfile() {
                                                     {/* NEW: Enhanced Settings Section */}
                                                     <div className="p-3 border-t border-gray-100" onClick={(e) => e.stopPropagation()}>
                                                         <div className="space-y-4 mb-3">
+                                                            {/* Platform visibility */}
+                                                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                                                <div>
+                                                                    <span className="text-sm font-medium text-gray-700">Visible sur la plateforme</span>
+                                                                    <p className="text-xs text-gray-500 mt-0.5">
+                                                                        Désactivé : l&apos;expérience reste réservable sur votre site, mais n&apos;apparaît plus sur Rose des Vins.
+                                                                    </p>
+                                                                </div>
+                                                                <div className="flex items-center space-x-2">
+                                                                    <Switch
+                                                                        checked={prestation.active}
+                                                                        onCheckedChange={() => handleToggleActive(prestation.id)}
+                                                                    />
+                                                                    <span className="text-sm text-gray-600">
+                                                                        {prestation.active ? 'Visible' : 'Masquée'}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+
                                                             {/* Booking Restrictions */}
                                                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                                                                 <span className="text-sm font-medium text-gray-700">Restriction de réservation</span>

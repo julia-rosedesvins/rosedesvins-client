@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useEffect } from "react";
 import { X, Wine, Users, Clock, Euro, Upload, Image as ImageIcon, ChevronDown } from "lucide-react";
@@ -30,6 +31,7 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
     temps: "",
     vinsDesgustes: "",
     category: "",
+    visibleOnPlatform: true,
     langues: {
       francais: true,
       anglais: false,
@@ -216,7 +218,8 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
       numberOfWinesTasted: parseInt(formData.vinsDesgustes) || 0,
       languagesOffered: selectedLanguages,
       category: formData.category || undefined,
-      isActive: true
+      isActive: true,
+      visibleOnPlatform: formData.visibleOnPlatform !== false,
     };
     
     console.log("Service data:", serviceData);
@@ -237,6 +240,7 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
       temps: "",
       vinsDesgustes: "",
       category: "",
+      visibleOnPlatform: true,
       langues: {
         francais: true,
         anglais: false,
@@ -476,7 +480,7 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-medium text-gray-700">
-                      Au-delà ({(parseInt(tierUpTo, 10) || 0) + 1}–{parseMaxPeople(formData.nombrePersonnes)})
+                      Au-delà ({(parseInt(tierUpTo, 10) || 0) + 1}–{parseMaxPeople(formData.nombrePersonnes)}) (€)
                     </Label>
                     <Input
                       type="number"
@@ -592,6 +596,24 @@ export const AddServiceModal = ({ isOpen, onClose, onSave }: AddServiceModalProp
                     />
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-gray-200 p-4">
+              <div>
+                <Label className="text-sm font-semibold text-gray-700">Visible sur la plateforme</Label>
+                <p className="text-xs text-gray-500 mt-1">
+                  Désactivé : l&apos;expérience reste réservable sur votre site, mais n&apos;apparaît plus sur Rose des Vins.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  checked={formData.visibleOnPlatform}
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, visibleOnPlatform: checked }))}
+                />
+                <span className="text-sm text-gray-600">
+                  {formData.visibleOnPlatform ? 'Visible' : 'Masquée'}
+                </span>
               </div>
             </div>
           </div>

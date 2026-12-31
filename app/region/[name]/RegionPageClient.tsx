@@ -89,6 +89,7 @@ interface RegionPageClientProps {
     regionName: string;
     initialRegion?: Region | null;
     initialDomains?: Domain[];
+    initialMapDomains?: Domain[];
     initialTotalPages?: number;
     initialPage?: number;
 }
@@ -97,6 +98,7 @@ export default function RegionPageClient({
     regionName,
     initialRegion = null,
     initialDomains = [],
+    initialMapDomains = [],
     initialTotalPages = 0,
     initialPage = 1,
 }: RegionPageClientProps) {
@@ -120,7 +122,9 @@ export default function RegionPageClient({
 
     const [region, setRegion] = useState<Region | null>(initialRegion);
     const [domains, setDomains] = useState<Domain[]>(initialDomains);
-    const [allMapDomains, setAllMapDomains] = useState<Domain[]>(initialDomains);
+    const [allMapDomains, setAllMapDomains] = useState<Domain[]>(
+        initialMapDomains.length > 0 ? initialMapDomains : initialDomains,
+    );
     const [currentPage, setCurrentPage] = useState(pageFromUrl);
     const [totalPages, setTotalPages] = useState(initialTotalPages);
     const [isLoading, setIsLoading] = useState(false);
@@ -660,12 +664,43 @@ export default function RegionPageClient({
                 </div>
             </section>
 
-            {/* Split Layout: Listings 2/3 + Map 1/3
+            {/* Split Layout: Map 50% + Listings 50%
                 Mobile: document scroll so the footer only appears after listings.
                 Desktop: fixed-height split pane with inner listing scroll. */}
             <section className="flex flex-col lg:flex-row md:h-[calc(100vh-140px)]">
-                {/* Winemaker Listings - 2/3 - page scroll on mobile, pane scroll on md+ */}
-                <div className={`region-listings-pane ${mobileView === 'list' ? 'block' : 'hidden'} md:block lg:w-2/3 bg-muted/30 p-6 md:overflow-y-auto pb-24 md:pb-6`}>
+                {/* Interactive Map - 50% */}
+                <div className={`${mobileView === 'map' ? 'block' : 'hidden'} md:block lg:w-1/2 h-[600px] lg:h-full lg:sticky lg:top-[140px] relative z-10`}>
+                    {!isMapLoaded && (
+                        <div className="absolute inset-0 bg-white z-20 flex items-center justify-center">
+                            <div className="text-center">
+                                <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-[#318160] border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" role="status">
+                                    <span className="sr-only">Chargement...</span>
+                                </div>
+                                <p className="mt-4 text-[#318160] font-medium">Chargement de la carte...</p>
+                            </div>
+                        </div>
+                    )}
+                    {region && (
+                        <RegionMap
+                            ref={mapRef}
+                            centerLat={userLocation?.lat || (region.min_lat + region.max_lat) / 2}
+                            centerLon={userLocation?.lon || (region.min_lon + region.max_lon) / 2}
+                            regionBounds={isAroundMeActive ? undefined : {
+                                minLat: region.min_lat,
+                                minLon: region.min_lon,
+                                maxLat: region.max_lat,
+                                maxLon: region.max_lon,
+                            }}
+                            domains={isAroundMeActive ? filteredMapDomains : allMapDomains}
+                            regionName={region.slug || region.denom}
+                            onMapLoad={() => setIsMapLoaded(true)}
+                            userLocation={userLocation}
+                        />
+                    )}
+                </div>
+
+                {/* Winemaker Listings - 50% - page scroll on mobile, pane scroll on md+ */}
+                <div className={`region-listings-pane ${mobileView === 'list' ? 'block' : 'hidden'} md:block lg:w-1/2 bg-muted/30 p-6 md:overflow-y-auto pb-24 md:pb-6`}>
                     {isLoading ? (
                         <div className="space-y-4">
                             {Array.from({ length: 5 }).map((_, index) => (
@@ -711,7 +746,7 @@ export default function RegionPageClient({
                                                     alt={domain.domainName}
                                                     unoptimized={!canOptimizeImage(domainImageUrl)}
                                                     fill
-                                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 12rem, 33vw"
+                                                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 12rem, 50vw"
                                                     className="object-cover"
                                                 />
                                             </div>
@@ -920,37 +955,6 @@ export default function RegionPageClient({
                                 </div>
                             )}
                         </div>
-                    )}
-                </div>
-
-                {/* Interactive Map - 1/3 */}
-                <div className={`${mobileView === 'map' ? 'block' : 'hidden'} md:block lg:w-1/3 h-[600px] lg:h-full lg:sticky lg:top-[140px] relative z-10`}>
-                    {!isMapLoaded && (
-                        <div className="absolute inset-0 bg-white z-20 flex items-center justify-center">
-                            <div className="text-center">
-                                <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-[#318160] border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]" role="status">
-                                    <span className="sr-only">Chargement...</span>
-                                </div>
-                                <p className="mt-4 text-[#318160] font-medium">Chargement de la carte...</p>
-                            </div>
-                        </div>
-                    )}
-                    {region && (
-                        <RegionMap
-                            ref={mapRef}
-                            centerLat={userLocation?.lat || (region.min_lat + region.max_lat) / 2}
-                            centerLon={userLocation?.lon || (region.min_lon + region.max_lon) / 2}
-                            regionBounds={isAroundMeActive ? undefined : {
-                                minLat: region.min_lat,
-                                minLon: region.min_lon,
-                                maxLat: region.max_lat,
-                                maxLon: region.max_lon,
-                            }}
-                            domains={isAroundMeActive ? filteredMapDomains : allMapDomains}
-                            regionName={region.slug || region.denom}
-                            onMapLoad={() => setIsMapLoaded(true)}
-                            userLocation={userLocation}
-                        />
                     )}
                 </div>
 

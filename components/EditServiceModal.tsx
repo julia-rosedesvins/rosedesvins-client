@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useEffect } from "react";
 import { Wine, Users, Clock, Euro, Upload, Image as ImageIcon, X, ChevronDown } from "lucide-react";
@@ -20,6 +21,7 @@ interface Prestation {
   numberOfPeople?: string;
   winesTasted?: string;
   category?: string;
+  visibleOnPlatform?: boolean;
   languages?: {
     francais: boolean;
     anglais: boolean;
@@ -54,6 +56,7 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
     temps: "",
     vinsDesgustes: "",
     category: "",
+    visibleOnPlatform: true,
     langues: {
       francais: true,
       anglais: false,
@@ -154,6 +157,7 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
       temps: "",
       vinsDesgustes: "",
       category: "",
+      visibleOnPlatform: true,
       langues: {
         francais: true,
         anglais: false,
@@ -310,6 +314,7 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
         temps: timeValue,
         vinsDesgustes: prestation.winesTasted || "5",
         category: prestation.category || "",
+        visibleOnPlatform: prestation.visibleOnPlatform !== false,
         langues: languagesState,
         autreLangue: prestation.otherLanguage || ""
       });
@@ -404,7 +409,8 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
         numberOfWinesTasted: Math.max(0, parseInt(formData.vinsDesgustes) || 0),
         languagesOffered: selectedLanguages.length > 0 ? selectedLanguages : ['French'], // Ensure at least one language
         category: formData.category && formData.category.trim() !== '' ? formData.category : undefined,
-        isActive: true
+        isActive: true,
+        visibleOnPlatform: formData.visibleOnPlatform !== false,
       };
       
       // Validate data before sending
@@ -657,7 +663,7 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs font-medium text-gray-700">
-                      Au-delà ({(parseInt(tierUpTo, 10) || 0) + 1}–{parseMaxPeople(formData.nombrePersonnes)})
+                      Au-delà ({(parseInt(tierUpTo, 10) || 0) + 1}–{parseMaxPeople(formData.nombrePersonnes)}) (€)
                     </Label>
                     <Input
                       type="number"
@@ -776,6 +782,24 @@ export const EditServiceModal = ({ isOpen, onClose, prestation, onSave }: EditSe
                 </div>
               </div>
               {errors.langues && <p className="text-red-500 text-xs sm:text-sm">{errors.langues}</p>}
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-gray-200 p-4">
+              <div>
+                <Label className="text-sm font-semibold text-gray-700">Visible sur la plateforme</Label>
+                <p className="text-xs text-gray-500 mt-1">
+                  Désactivé : l&apos;expérience reste réservable sur votre site, mais n&apos;apparaît plus sur Rose des Vins.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Switch
+                  checked={formData.visibleOnPlatform}
+                  onCheckedChange={(checked) => setFormData(prev => ({ ...prev, visibleOnPlatform: checked }))}
+                />
+                <span className="text-sm text-gray-600">
+                  {formData.visibleOnPlatform ? 'Visible' : 'Masquée'}
+                </span>
+              </div>
             </div>
           </div>
         </div>
